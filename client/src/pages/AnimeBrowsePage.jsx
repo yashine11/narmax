@@ -194,10 +194,10 @@ export default function AnimeBrowsePage() {
         <title>Anime — NARMAX</title>
         <meta name="description" content="Explore the best trending and top-rated anime series and movies on NARMAX." />
       </Helmet>
-      <div className="mx-auto max-w-[1920px] px-4 sm:px-8">
+      <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 sm:px-10 tv:px-24">
         <div className="mb-8 sm:mb-10">
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-200">Anime</p>
-          <h1 className="mt-2 text-3xl sm:text-5xl font-black text-white tracking-tight">Anime</h1>
+          <h1 className="mt-2 text-3xl sm:text-5xl 3xl:text-6xl font-black text-white tracking-tight">Anime</h1>
         </div>
 
         <CatalogFilters
@@ -215,8 +215,8 @@ export default function AnimeBrowsePage() {
             <>
               <div className={`grid gap-3 sm:gap-4 ${
                 isLandscape
-                  ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-                  : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-7'
+                  ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
+                  : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-7 3xl:grid-cols-8 4xl:grid-cols-10'
               }`}>
                 {Array.from({ length: 10 }).map((_, index) => (
                   <div key={index} className={`${isLandscape ? 'aspect-video' : 'aspect-[2/3]'} skeleton rounded-[1rem]`} />
@@ -238,8 +238,8 @@ export default function AnimeBrowsePage() {
             <>
               <div className={`grid gap-3 sm:gap-4 ${
                 isLandscape
-                  ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-                  : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-7'
+                  ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
+                  : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-7 3xl:grid-cols-8 4xl:grid-cols-10'
               }`}>
                 {visibleResults.map((movie) => {
                   const progress = getProgress(movie.id, 'movie');

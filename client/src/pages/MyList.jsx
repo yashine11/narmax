@@ -29,15 +29,15 @@ export default function MyList() {
   if (!user) return <Navigate to="/login" replace />;
 
   return (
-    <div className="min-h-screen bg-black px-4 pb-20 pt-20 sm:px-8 sm:pt-24">
-      <div className="mx-auto max-w-[1920px]">
+    <div className="min-h-screen bg-black px-4 pb-20 pt-20 sm:px-8 sm:pt-24 tv:px-24">
+      <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px]">
         <div className="mb-6 sm:mb-8">
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-narmax-cyan">Your Collection</p>
-          <h1 className="mt-2 text-2xl font-black text-white sm:text-4xl">My List</h1>
+          <h1 className="mt-2 text-2xl font-black text-white sm:text-4xl 3xl:text-5xl">My List</h1>
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 3xl:grid-cols-8 4xl:grid-cols-10">
             {Array.from({ length: 12 }).map((_, i) => (
               <div key={i} className="aspect-[2/3] skeleton rounded-xl" />
             ))}
@@ -52,7 +52,7 @@ export default function MyList() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 3xl:grid-cols-8 4xl:grid-cols-10">
             {items.map((m) => {
               const href =
                 m.media_type === 'tv' && m.tmdb_id

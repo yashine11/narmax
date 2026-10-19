@@ -28,6 +28,32 @@ html.ui-large {
   font-size: 18.5px;
 }
 
+/* ─── TV & Large Screen Scaling (10-Foot UI for 4K/Smart TVs) ──── */
+@media (min-width: 1920px) {
+  html:not(.ui-small):not(.ui-large) {
+    font-size: 17.5px;
+  }
+}
+
+@media (min-width: 2560px) {
+  html:not(.ui-small):not(.ui-large) {
+    font-size: 20px;
+  }
+}
+
+@media (min-width: 3840px) {
+  html:not(.ui-small):not(.ui-large) {
+    font-size: 25px;
+  }
+}
+
+/* TV Remote & Keyboard D-Pad Focus Ring */
+:focus-visible {
+  outline: 2.5px solid #00f2ff !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 18px rgba(0, 242, 255, 0.6) !important;
+}
+
 body {
   @apply min-h-screen bg-black text-white antialiased;
   background-image:
@@ -35,6 +61,7 @@ body {
     radial-gradient(circle at 92% 18%, rgba(86, 207, 225, 0.16), transparent 30%),
     radial-gradient(circle at 72% 82%, rgba(3, 4, 94, 0.22), transparent 36%),
     linear-gradient(to bottom, #020203, #000000 32%);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .row-scroll {

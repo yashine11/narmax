@@ -5,6 +5,7 @@ import api from '../api/client.js';
 import AdminAvatar from './AdminAvatar.jsx';
 import Logo from './Logo.jsx';
 
+
 const NAV_LINKS = [
   { to: '/', label: 'Home', end: true },
   { to: '/movies', label: 'Movies' },
@@ -252,7 +253,7 @@ export default function Navbar() {
             : 'bg-gradient-to-b from-black/90 via-black/55 to-transparent'
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-[1920px] items-center gap-3 px-4 sm:h-20 sm:gap-6 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-center gap-3 px-4 sm:h-20 sm:gap-6 sm:px-8 tv:px-12">
           {/* Logo */}
           {/* Left: Back button (if on subpage) + Brand Logo */}
           <div className="flex items-center gap-2">
@@ -272,11 +273,13 @@ export default function Navbar() {
 
             <Link
               to="/"
-              className="flex shrink-0 items-center hover:opacity-90"
-              aria-label="Home"
+              className="group flex shrink-0 items-center gap-2.5 transition hover:opacity-95"
               onClick={() => setMobileMenuOpen(false)}
             >
-              <Logo className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl drop-shadow-[0_0_8px_rgba(224,182,83,0.25)]" />
+              <Logo className="h-8 w-8 sm:h-9 sm:w-9 tv:h-12 tv:w-12 rounded-lg drop-shadow-[0_0_12px_rgba(224,182,83,0.35)] transition-transform duration-300 group-hover:scale-105" />
+              <span className="text-xl font-black tracking-wider text-white sm:text-2xl tv:text-3xl">
+                NAR<span className="text-[#e50914]">MAX</span>
+              </span>
             </Link>
           </div>
 
@@ -422,6 +425,7 @@ export default function Navbar() {
               </div>
             </div>
 
+
             {/* Profile Avatar / Sign In (outside capsule) */}
             {user ? (
               <Link
@@ -501,6 +505,7 @@ export default function Navbar() {
               </NavLink>
             )}
 
+
             {/* Profile / Settings — Mobile */}
             {user ? (
               <Link
@@ -579,12 +584,15 @@ export default function Navbar() {
             onClick={() => setMobileMenuOpen(false)}
           />
           {/* Drawer */}
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-zinc-950 shadow-[4px_0_30px_rgba(0,0,0,0.8)]">
+          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-zinc-950 shadow-[4px_0_30px_rgba(0,0,0,0.8)] pb-[env(safe-area-inset-bottom,0px)]">
             {/* Drawer header */}
             <div className="flex h-16 items-center justify-between px-5">
-              <span className="text-xl font-black tracking-tight text-white">
-                NAR<span className="text-narmax-red">MAX</span>
-              </span>
+              <div className="flex items-center gap-2.5">
+                <Logo className="h-7 w-7 rounded-lg drop-shadow-[0_0_10px_rgba(224,182,83,0.35)]" />
+                <span className="text-xl font-black tracking-tight text-white">
+                  NAR<span className="text-narmax-red">MAX</span>
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -642,6 +650,7 @@ export default function Navbar() {
 
             {/* Footer */}
             <div className="p-4">
+
               {user ? (
                 <Link
                   to="/profile"

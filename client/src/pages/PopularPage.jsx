@@ -50,10 +50,10 @@ export default function PopularPage() {
         <title>New &amp; Popular — NARMAX</title>
         <meta name="description" content="Discover what's trending now, most watched, and highest rated entertainment on NARMAX." />
       </Helmet>
-      <div className="mx-auto max-w-[1920px] px-4 sm:px-10">
+      <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 sm:px-10 tv:px-24">
         <div className="mb-8">
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-200">Popular</p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-white sm:text-5xl">Trending, Watched, Rated</h1>
+          <h1 className="mt-2 text-3xl font-black tracking-tight text-white sm:text-5xl 3xl:text-6xl">Trending, Watched, Rated</h1>
         </div>
 
         <div className="glass-panel mb-8 flex flex-wrap gap-2 rounded-2xl p-3">

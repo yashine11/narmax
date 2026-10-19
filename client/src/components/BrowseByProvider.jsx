@@ -280,12 +280,12 @@ export default function BrowseByProvider() {
   };
 
   return (
-    <section className="mx-auto max-w-[1920px] px-4 py-8 sm:px-8 md:px-12">
+    <section className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 py-8 sm:px-10 md:px-16 tv:px-24">
       {/* Header with Title and Scroll Arrows */}
       <div className="mb-4 flex items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-narmax-cyan">Streaming Hubs</p>
-          <h2 className="mt-1 text-2xl font-black text-white sm:text-3xl">
+          <h2 className="mt-1 text-2xl font-black text-white sm:text-3xl 3xl:text-4xl">
             Browse by Provider
           </h2>
         </div>

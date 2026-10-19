@@ -3,6 +3,12 @@ export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
+      screens: {
+        'xs': '400px',
+        '3xl': '1920px',
+        '4xl': '2560px',
+        'tv': '2560px',
+      },
       colors: {
         narmax: {
           black: '#000000',
@@ -19,6 +25,7 @@ export default {
       },
       boxShadow: {
         card: '0 8px 24px rgba(0,0,0,0.55)',
+        'tv-focus': '0 0 0 3px #00f2ff, 0 0 24px rgba(0, 242, 255, 0.65)',
       },
     },
   },

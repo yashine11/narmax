@@ -587,7 +587,7 @@ export default function WatchPage() {
     <div className="min-h-screen bg-black text-white selection:bg-narmax-red selection:text-white">
       {/* Top Header */}
       <header className="fixed inset-x-0 top-0 z-50">
-        <div className="mx-auto flex h-16 max-w-[1920px] items-center justify-between border-b border-white/5 bg-gradient-to-b from-black/95 to-black/40 px-4 backdrop-blur-md sm:px-6">
+        <div className="mx-auto flex h-16 max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-center justify-between border-b border-white/5 bg-gradient-to-b from-black/95 to-black/40 px-4 backdrop-blur-md sm:px-6 tv:px-12">
           <div className="flex items-center gap-3">
             <Link
               to={backTo}
@@ -601,9 +601,9 @@ export default function WatchPage() {
           </div>
 
           <div className="min-w-0 max-w-[60%] text-center">
-            <h1 className="truncate text-sm font-bold text-white sm:text-base">{meta?.title || meta?.name || 'Watch'}</h1>
+            <h1 className="truncate text-sm font-bold text-white sm:text-base 3xl:text-lg">{meta?.title || meta?.name || 'Watch'}</h1>
             {type === 'tv' && (
-              <p className="truncate text-[11px] text-zinc-400 sm:text-xs">
+              <p className="truncate text-[11px] text-zinc-400 sm:text-xs 3xl:text-sm">
                 Season {season} • Episode {episode} {currentEpisodeDetails?.name ? `— "${currentEpisodeDetails.name}"` : ''}
               </p>
             )}
@@ -633,7 +633,7 @@ export default function WatchPage() {
       {/* Main Container */}
       <main
         className={`pt-16 sm:pt-20 pb-16 transition-all duration-300 ${
-          theaterMode ? 'w-full px-0 sm:px-2' : 'mx-auto max-w-[1920px] px-3 sm:px-6'
+          theaterMode ? 'w-full px-0 sm:px-2' : 'mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-3 sm:px-6 tv:px-12'
         }`}
       >
         {/* Layout Grid: If TV and not in theater mode, 2 columns on desktop */}
@@ -647,8 +647,8 @@ export default function WatchPage() {
               onMouseLeave={handleMouseLeave}
               className={`group relative overflow-hidden bg-black transition-all duration-500 ${
                 theaterMode
-                  ? 'h-[74vh] sm:h-[82vh] xl:h-[86vh] w-full rounded-none sm:rounded-[1.6rem] border-y sm:border border-white/10 shadow-[0_20px_80px_rgba(0,0,0,0.85)]'
-                  : 'h-[60vh] min-h-[380px] sm:h-[66vh] xl:h-[72vh] w-full rounded-[1.6rem] border border-white/10 shadow-[0_24px_90px_rgba(0,0,0,0.65)]'
+                  ? 'h-[56.25vw] min-h-[220px] sm:h-[82vh] xl:h-[86vh] 3xl:h-[88vh] 4xl:h-[90vh] w-full rounded-none sm:rounded-[1.6rem] border-y sm:border border-white/10 shadow-[0_20px_80px_rgba(0,0,0,0.85)]'
+                  : 'h-[56.25vw] min-h-[220px] sm:h-[66vh] xl:h-[72vh] 3xl:h-[78vh] 4xl:h-[82vh] w-full rounded-none sm:rounded-[1.6rem] border-y sm:border border-white/10 shadow-[0_24px_90px_rgba(0,0,0,0.65)]'
               }`}
             >
               {/* Normal Embed Player Iframe */}
@@ -826,11 +826,11 @@ export default function WatchPage() {
 
                 {/* TV Previous / Next Episode Navigation */}
                 {type === 'tv' && (
-                  <div className="flex flex-wrap items-center gap-3 py-3 border-y border-white/5">
+                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 py-3 border-y border-white/5">
                     <button
                       onClick={() => navigateToEpisode(previousEpisodeTarget)}
                       disabled={!previousEpisodeTarget}
-                      className="group flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-2 text-xs font-bold transition hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="group flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 sm:px-5 py-2.5 text-xs 3xl:text-sm font-bold transition hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4 transition group-hover:-translate-x-1">
                         <path fillRule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clipRule="evenodd" />
@@ -840,7 +840,7 @@ export default function WatchPage() {
                     <button
                       onClick={() => navigateToEpisode(nextEpisodeTarget)}
                       disabled={!nextEpisodeTarget}
-                      className="group flex items-center gap-2 rounded-xl border border-narmax-cyan/30 bg-narmax-cyan/10 px-5 py-2 text-xs font-bold text-narmax-cyan transition hover:bg-narmax-cyan/20 disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="group flex items-center justify-center gap-2 rounded-xl border border-narmax-cyan/30 bg-narmax-cyan/10 px-3 sm:px-5 py-2.5 text-xs 3xl:text-sm font-bold text-narmax-cyan transition hover:bg-narmax-cyan/20 disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       <span>Next Episode</span>
                       <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4 transition group-hover:translate-x-1">

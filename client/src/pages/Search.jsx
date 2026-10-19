@@ -176,13 +176,13 @@ export default function Search() {
     : 'Search Catalog — NARMAX';
 
   return (
-    <div className="mx-auto max-w-[1920px] px-4 pt-20 pb-32 sm:px-8 sm:pt-24">
+    <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 pt-20 pb-32 sm:px-10 tv:px-24 sm:pt-24">
       <Helmet>
         <title>{pageTitle}</title>
         <meta name="description" content="Search thousands of movies, TV shows, anime, and entertainment on NARMAX." />
       </Helmet>
       <div className="glass-panel mb-6 rounded-2xl p-5 sm:p-6 shadow-xl">
-        <h1 className="text-3xl font-black tracking-tight text-white">Search &amp; Browse</h1>
+        <h1 className="text-3xl 3xl:text-4xl font-black tracking-tight text-white">Search &amp; Browse</h1>
         {provider ? (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="text-sm text-zinc-300">
@@ -231,8 +231,8 @@ export default function Search() {
       {loading ? (
         <div className={`grid gap-4 ${
           isLandscape
-            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-            : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
+            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
+            : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 3xl:grid-cols-8 4xl:grid-cols-10'
         }`}>
           {Array.from({ length: 12 }).map((_, index) => (
             <div key={index} className={`${isLandscape ? 'aspect-video' : 'aspect-[2/3]'} skeleton rounded-xl`} />
@@ -243,8 +243,8 @@ export default function Search() {
           {results.length > 0 ? (
             <div className={`grid gap-4 ${
               isLandscape
-                ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-                : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
+                ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
+                : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 3xl:grid-cols-8 4xl:grid-cols-10'
             }`}>
               {results.map((item, index) => {
                 const mediaType = item?.media_type === 'tv' ? 'tv' : 'movie';

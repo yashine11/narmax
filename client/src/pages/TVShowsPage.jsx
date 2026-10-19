@@ -184,9 +184,9 @@ export default function TVShowsPage() {
         <title>TV Shows — NARMAX</title>
         <meta name="description" content="Watch trending, popular, and top rated TV series on NARMAX." />
       </Helmet>
-      <div className="mx-auto max-w-[1920px] px-4 sm:px-8">
+      <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 sm:px-10 tv:px-24">
         <div className="mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">TV Shows</h1>
+          <h1 className="text-2xl sm:text-3xl 3xl:text-4xl font-black text-white tracking-tight">TV Shows</h1>
           <CatalogFilters
             title="TV filters"
             genres={genres}
@@ -202,8 +202,8 @@ export default function TVShowsPage() {
           {loading ? (
             <div className={`grid gap-3 sm:gap-4 ${
               isLandscape
-                ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-                : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-7'
+                ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
+                : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-7 3xl:grid-cols-8 4xl:grid-cols-10'
             }`}>
               {Array.from({ length: 10 }).map((_, index) => (
                 <div key={index} className={`${isLandscape ? 'aspect-video' : 'aspect-[2/3]'} skeleton rounded-[1rem]`} />
@@ -213,8 +213,8 @@ export default function TVShowsPage() {
             <>
               <div className={`grid gap-3 sm:gap-4 ${
                 isLandscape
-                  ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-                  : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-7'
+                  ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
+                  : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-7 3xl:grid-cols-8 4xl:grid-cols-10'
               }`}>
                 {visibleResults.map((show) => {
                   const progress = getProgress(show.id, 'tv');

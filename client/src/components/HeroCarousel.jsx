@@ -123,7 +123,7 @@ export default function HeroCarousel() {
   const rating = slide.vote_average ? Number(slide.vote_average).toFixed(1) : null;
 
   return (
-    <section className="relative min-h-[600px] w-full overflow-hidden bg-[#09090b] sm:h-[82vh] sm:min-h-[580px]">
+    <section className="relative min-h-[500px] w-full overflow-hidden bg-[#09090b] sm:h-[82vh] sm:min-h-[580px] 3xl:h-[85vh] 4xl:h-[88vh]">
       {/* Background Backdrop */}
       <div className={`absolute inset-0 transition-opacity duration-700 ${transitioning ? 'opacity-50' : 'opacity-100'}`}>
         {slide.trailer_embed_bg ? (
@@ -150,15 +150,15 @@ export default function HeroCarousel() {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#09090b] via-[#09090b]/80 to-transparent" />
 
       {/* Content Container */}
-      <div className="relative z-10 mx-auto flex h-full max-w-[1920px] flex-col justify-end px-6 pb-12 sm:px-12 sm:pb-16 md:px-16">
-        <div className="max-w-2xl animate-rise-fade">
+      <div className="relative z-10 mx-auto flex h-full max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] flex-col justify-end px-4 pb-10 sm:px-12 sm:pb-16 md:px-16 tv:px-24 tv:pb-24">
+        <div className="max-w-2xl 3xl:max-w-4xl animate-rise-fade">
           {/* Main Title */}
-          <h1 className="text-3xl font-black uppercase tracking-tight text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.9)] sm:text-5xl lg:text-6xl">
+          <h1 className="text-2xl xs:text-3xl font-black uppercase tracking-tight text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.9)] sm:text-5xl lg:text-6xl 3xl:text-7xl 4xl:text-8xl">
             {slide.title}
           </h1>
 
           {/* Meta Details Row */}
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-semibold sm:text-sm">
+          <div className="mt-2.5 sm:mt-3 flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs font-semibold sm:text-sm 3xl:text-base">
             {rating && (
               <span className="flex items-center gap-1 text-white">
                 <span className="text-amber-400">★</span> {rating}/10
@@ -169,25 +169,25 @@ export default function HeroCarousel() {
                 • {year}
               </span>
             )}
-            <span className="rounded bg-white/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-zinc-200">
+            <span className="rounded bg-white/15 px-2 py-0.5 text-[11px] 3xl:text-xs font-bold uppercase tracking-wider text-zinc-200">
               HD
             </span>
           </div>
 
           {/* Overview Description */}
           {slide.overview && (
-            <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-zinc-300 drop-shadow sm:line-clamp-4 sm:text-base">
+            <p className="mt-2.5 sm:mt-3 line-clamp-3 text-xs sm:text-sm lg:text-base 3xl:text-lg leading-relaxed text-zinc-300 drop-shadow sm:line-clamp-4">
               {slide.overview}
             </p>
           )}
 
           {/* Action Buttons: ▶ Play (Pill), + (Circle), ⓘ (Circle) */}
-          <div className="mt-6 flex items-center gap-3">
+          <div className="mt-5 sm:mt-6 flex items-center gap-3">
             <Link
               to={`/watch/${slide.id}`}
-              className="cine-play-pill"
+              className="cine-play-pill text-sm sm:text-base 3xl:text-lg 3xl:px-8 3xl:py-3.5"
             >
-              <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24">
+              <svg className="h-4 w-4 fill-current 3xl:h-5 3xl:w-5" viewBox="0 0 24 24">
                 <path d="M8 5v14l11-7z" />
               </svg>
               Play
@@ -195,22 +195,22 @@ export default function HeroCarousel() {
 
             <Link
               to={`/my-list`}
-              className="cine-icon-circle"
+              className="cine-icon-circle 3xl:h-12 3xl:w-12"
               title="Add to My List"
               aria-label="Add to List"
             >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <svg className="h-5 w-5 3xl:h-6 3xl:w-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
               </svg>
             </Link>
 
             <Link
               to={`/movie/${slide.id}`}
-              className="cine-icon-circle"
+              className="cine-icon-circle 3xl:h-12 3xl:w-12"
               title="More Details"
               aria-label="More Details"
             >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <svg className="h-5 w-5 3xl:h-6 3xl:w-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="10" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 16v-4m0-4h.01" />
               </svg>
@@ -220,7 +220,7 @@ export default function HeroCarousel() {
 
         {/* Bottom-Right Pagination Dots Indicator */}
         {slides.length > 1 && (
-          <div className="absolute bottom-8 right-6 flex items-center gap-1.5 sm:bottom-12 sm:right-12">
+          <div className="absolute bottom-6 right-4 flex items-center gap-1.5 sm:bottom-12 sm:right-12 tv:bottom-20 tv:right-24">
             {slides.map((_, index) => (
               <button
                 key={index}
@@ -232,8 +232,8 @@ export default function HeroCarousel() {
                 }}
                 className={`h-2 rounded-full transition-all duration-300 ${
                   index === active
-                    ? 'w-6 bg-white'
-                    : 'w-2 bg-white/30 hover:bg-white/60'
+                    ? 'w-6 bg-white 3xl:w-8 3xl:h-2.5'
+                    : 'w-2 bg-white/30 hover:bg-white/60 3xl:w-2.5 3xl:h-2.5'
                 }`}
               />
             ))}

@@ -3,12 +3,86 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#080b12" />
     <title>NARMAX — Stream</title>
+
+    <script>
+      /* Smart TV Browser Compatibility & Safety Shims */
+      (function() {
+        // 1. globalThis polyfill for Smart TV browsers (Samsung Tizen, LG webOS, etc.)
+        if (typeof globalThis === 'undefined') {
+          try {
+            if (typeof self !== 'undefined') { self.globalThis = self; }
+            else if (typeof window !== 'undefined') { window.globalThis = window; }
+            else if (typeof global !== 'undefined') { global.globalThis = global; }
+          } catch (e) {}
+        }
+
+        // 2. Safe localStorage & sessionStorage fallback (prevents TV SecurityError crash)
+        function makeSafeStorage() {
+          var store = {};
+          return {
+            getItem: function(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+            setItem: function(k, v) { store[k] = String(v); },
+            removeItem: function(k) { delete store[k]; },
+            clear: function() { store = {}; },
+            key: function(i) { return Object.keys(store)[i] || null; },
+            get length() { return Object.keys(store).length; }
+          };
+        }
+        try {
+          var test = '__tv_test__';
+          window.localStorage.setItem(test, test);
+          window.localStorage.removeItem(test);
+        } catch (e) {
+          try {
+            Object.defineProperty(window, 'localStorage', { value: makeSafeStorage(), writable: true });
+          } catch (ex) {
+            window.localStorage = makeSafeStorage();
+          }
+        }
+        try {
+          var testSession = '__tv_test__';
+          window.sessionStorage.setItem(testSession, testSession);
+          window.sessionStorage.removeItem(testSession);
+        } catch (e) {
+          try {
+            Object.defineProperty(window, 'sessionStorage', { value: makeSafeStorage(), writable: true });
+          } catch (ex) {
+            window.sessionStorage = makeSafeStorage();
+          }
+        }
+
+        // 3. Unregister any old service workers that could cause black screens on TV browsers
+        if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+          try {
+            navigator.serviceWorker.getRegistrations().then(function(regs) {
+              for (var i = 0; i < regs.length; i++) {
+                regs[i].unregister();
+              }
+            }).catch(function() {});
+          } catch (e) {}
+        }
+      })();
+    </script>
   </head>
   <body class="bg-black text-white antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Fast Pre-boot Loader (Guarantees TV screen is NEVER blank/black during initialization) -->
+      <div id="tv-boot-loader" style="position:fixed;inset:0;background:#06080e;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffffff;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;z-index:999999;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+          <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#e50914,#b20710);display:flex;align-items:center;justify-content:center;box-shadow:0 0 35px rgba(229,9,20,0.5);">
+            <span style="font-weight:900;font-size:26px;color:#ffffff;line-height:1;">N</span>
+          </div>
+          <span style="font-size:26px;font-weight:900;letter-spacing:2px;color:#ffffff;">NARMAX</span>
+        </div>
+        <div style="width:36px;height:36px;border:3px solid rgba(255,255,255,0.12);border-top-color:#e50914;border-radius:50%;animation:tv-spin 0.8s linear infinite;"></div>
+        <p style="margin-top:18px;font-size:13px;color:#94a3b8;letter-spacing:0.5px;">Loading...</p>
+        <style>@keyframes tv-spin{to{transform:rotate(360deg)}}</style>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
+

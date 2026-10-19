@@ -47,10 +47,10 @@ function ContinueWatchingRow({ items }) {
 
   return (
     <section className="mb-10 sm:mb-14">
-      <div className="mx-auto mb-4 flex max-w-[1920px] items-end justify-between gap-4 px-4 sm:px-8">
+      <div className="mx-auto mb-4 flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-end justify-between gap-4 px-4 sm:px-10 tv:px-24">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-200">For you</p>
-          <h2 className="mt-2 text-2xl font-black text-white sm:text-3xl">Continue Watching</h2>
+          <h2 className="mt-2 text-2xl font-black text-white sm:text-3xl 3xl:text-4xl">Continue Watching</h2>
         </div>
         <div className="flex gap-2">
           <button
@@ -58,7 +58,7 @@ function ContinueWatchingRow({ items }) {
             aria-label="Scroll left"
             disabled={!canScrollLeft}
             onClick={() => scroll(-1)}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white backdrop-blur-md transition-all duration-200 hover:border-cyan-400/60 hover:bg-zinc-900 hover:scale-105 active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:border-white/15 disabled:hover:bg-black/80"
+            className="flex h-10 w-10 3xl:h-12 3xl:w-12 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white backdrop-blur-md transition-all duration-200 hover:border-cyan-400/60 hover:bg-zinc-900 hover:scale-105 active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:border-white/15 disabled:hover:bg-black/80"
           >
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
@@ -69,7 +69,7 @@ function ContinueWatchingRow({ items }) {
             aria-label="Scroll right"
             disabled={!canScrollRight}
             onClick={() => scroll(1)}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white backdrop-blur-md transition-all duration-200 hover:border-cyan-400/60 hover:bg-zinc-900 hover:scale-105 active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:border-white/15 disabled:hover:bg-black/80"
+            className="flex h-10 w-10 3xl:h-12 3xl:w-12 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white backdrop-blur-md transition-all duration-200 hover:border-cyan-400/60 hover:bg-zinc-900 hover:scale-105 active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:border-white/15 disabled:hover:bg-black/80"
           >
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
@@ -80,7 +80,7 @@ function ContinueWatchingRow({ items }) {
 
       <div
         ref={railRef}
-        className="premium-row-scroll no-scrollbar mx-auto flex max-w-[1920px] gap-3 overflow-x-auto px-4 sm:gap-4 sm:px-8"
+        className="premium-row-scroll no-scrollbar mx-auto flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] gap-3 sm:gap-4 overflow-x-auto px-4 sm:px-10 tv:px-24"
         style={{
           paddingTop: isLandscape ? '6.5rem' : '5rem',
           paddingBottom: isLandscape ? '7rem' : '5rem',
@@ -100,8 +100,8 @@ function ContinueWatchingRow({ items }) {
               key={`${mediaType}:${item.id}`}
               className={`relative z-[1] shrink-0 snap-start transition-all hover:z-[99] ${
                 isLandscape
-                  ? 'w-[280px] sm:w-[340px] md:w-[380px] lg:w-[420px]'
-                  : 'w-[152px] sm:w-[176px] md:w-[192px]'
+                  ? 'w-[250px] sm:w-[340px] md:w-[380px] lg:w-[420px] 3xl:w-[480px] tv:w-[540px]'
+                  : 'w-[140px] sm:w-[176px] md:w-[192px] 3xl:w-[230px] tv:w-[260px]'
               }`}
             >
               <MovieGridCard
@@ -189,7 +189,7 @@ export default function Home() {
       </Helmet>
       <HeroCarousel />
       <div className="relative z-10 space-y-4 pt-12 pb-20 sm:pt-16">
-        <div className="mx-auto max-w-[1920px] px-4 pb-6 sm:px-8">
+        <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 pb-6 sm:px-10 tv:px-24">
           <AdSlot 
             format="homeHero" 
             slotId="home-hero-ad" 
@@ -205,7 +205,7 @@ export default function Home() {
         <Row title="Trending Now" movies={data.trending} large />
         <Row title="Editor's Radar" movies={data.popular} />
         
-        <div className="mx-auto max-w-[1920px] px-4 py-6 sm:px-8">
+        <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 py-6 sm:px-10 tv:px-24">
           <AdSlot format="infeed" slotId="home-infeed-1" />
         </div>
 
@@ -214,7 +214,7 @@ export default function Home() {
           <div key={cat.genre.id}>
             <Row title={cat.genre.name} movies={cat.results} />
             {idx === 2 && (
-              <div className="mx-auto max-w-[1920px] px-4 py-6 sm:px-8">
+              <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 py-6 sm:px-10 tv:px-24">
                 <AdSlot format="infeed" slotId="home-infeed-2" />
               </div>
             )}

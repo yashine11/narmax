@@ -254,7 +254,7 @@ export default function TvDetail() {
         <div className="cine-vignette-hero" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/60 to-transparent" />
 
-        <div className="relative z-10 max-w-[1920px] mx-auto px-4 sm:px-8 w-full">
+        <div className="relative z-10 max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] mx-auto px-4 sm:px-8 tv:px-24 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-end">
             {/* Left: Title, Metadata, Action Buttons */}
             <div className="lg:col-span-2 space-y-4">
@@ -277,7 +277,7 @@ export default function TvDetail() {
               </div>
 
               {/* Title */}
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight drop-shadow-md">
+              <h1 className="text-3xl sm:text-5xl lg:text-6xl 3xl:text-7xl font-black text-white tracking-tight drop-shadow-md">
                 {show.title}
               </h1>
 
@@ -369,7 +369,7 @@ export default function TvDetail() {
 
       {/* Cast Section */}
       {show.cast?.length > 0 && (
-        <section className="max-w-[1920px] mx-auto px-4 sm:px-8 py-8 border-t border-white/5">
+        <section className="max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] mx-auto px-4 sm:px-8 tv:px-24 py-8 border-t border-white/5">
           <h2 className="text-lg font-black text-white mb-4 tracking-tight">Top Cast</h2>
           <div className="flex gap-4 overflow-x-auto row-scroll pb-2">
             {show.cast.map((c) => (
@@ -390,7 +390,7 @@ export default function TvDetail() {
       )}
 
       {/* Episodes Section */}
-      <section id="episodes" className="max-w-[1920px] mx-auto px-4 sm:px-8 py-8 border-t border-white/5 scroll-mt-24">
+      <section id="episodes" className="max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] mx-auto px-4 sm:px-8 tv:px-24 py-8 border-t border-white/5 scroll-mt-24">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h2 className="text-2xl font-black text-white tracking-tight">Episodes</h2>
@@ -452,7 +452,7 @@ export default function TvDetail() {
         ) : epLoading ? (
           <div className="flex gap-3.5 overflow-hidden">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="w-[210px] sm:w-[240px] md:w-[260px] shrink-0 aspect-[16/11] skeleton rounded-xl" />
+              <div key={i} className="w-[210px] sm:w-[240px] md:w-[260px] 3xl:w-[300px] shrink-0 aspect-[16/11] skeleton rounded-xl" />
             ))}
           </div>
         ) : (
@@ -481,7 +481,7 @@ export default function TvDetail() {
                 <Link
                   key={ep.id}
                   to={`/watch/${id}?type=tv&season=${seasonNum}&episode=${ep.episode_number}`}
-                  className="group shrink-0 snap-start w-[210px] sm:w-[240px] md:w-[260px] flex flex-col rounded-xl overflow-hidden bg-zinc-900/80 border border-white/10 hover:border-narmax-red/60 transition-all duration-300 shadow hover:shadow-xl hover:shadow-black/60 hover:-translate-y-1"
+                  className="group shrink-0 snap-start w-[210px] sm:w-[240px] md:w-[260px] 3xl:w-[300px] flex flex-col rounded-xl overflow-hidden bg-zinc-900/80 border border-white/10 hover:border-narmax-red/60 transition-all duration-300 shadow hover:shadow-xl hover:shadow-black/60 hover:-translate-y-1"
                 >
                   {/* 16:9 Thumbnail */}
                   <div className="relative aspect-video w-full overflow-hidden bg-zinc-800">
@@ -552,7 +552,7 @@ export default function TvDetail() {
         )}
       </section>
 
-      <section id="comments" className="max-w-4xl mx-auto px-4 py-12 border-t border-zinc-900 scroll-mt-24">
+      <section id="comments" className="max-w-4xl 3xl:max-w-5xl mx-auto px-4 py-12 border-t border-zinc-900 scroll-mt-24">
         <h2 className="text-xl font-bold mb-4">Discussion</h2>
         {user && (
           <form onSubmit={postComment} className="mb-8">
