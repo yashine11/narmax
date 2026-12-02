@@ -78,6 +78,38 @@ function formatRoom(row, memberCount = undefined) {
   };
 }
 
+export async function listPublicRooms(_req, res) {
+  try {
+    await db
+      .prepare(
+        `UPDATE watch_parties
+         SET is_active = 0
+         WHERE is_active = 1 AND playback_updated_at < datetime('now', '-12 hours')`
+      )
+      .run();
+
+    const openRows = await db
+      .prepare(
+        `SELECT wp.*, u.username as host_username, u.avatar as host_avatar,
+                (SELECT COUNT(*) FROM watch_party_members m2 WHERE m2.party_id = wp.id) as member_count
+         FROM watch_parties wp
+         JOIN users u ON u.id = wp.host_id
+         WHERE wp.is_active = 1 AND wp.is_open = 1
+         ORDER BY wp.created_at DESC
+         LIMIT 20`
+      )
+      .all();
+
+    return res.json({
+      rooms: openRows.map((r) => formatRoom(r, r.member_count)),
+      maxUsers: MAX_WATCH_PARTY_USERS,
+    });
+  } catch (e) {
+    console.error('listPublicRooms error:', e);
+    return res.status(500).json({ message: 'Failed to load public Watch Together rooms' });
+  }
+}
+
 export async function listRooms(req, res) {
   try {
     // Auto-expire parties inactive for > 12 hours

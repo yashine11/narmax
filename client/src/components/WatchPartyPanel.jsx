@@ -91,6 +91,7 @@ export function WatchPartyCreateModal({
         invitedUserIds: selectedUsers.map((u) => u.id),
       });
       toast.success('Watch Together room started!');
+      window.dispatchEvent(new Event('narmax:watch-party-updated'));
       onCreated?.(data.room);
       onClose?.();
     } catch (err) {
@@ -406,6 +407,7 @@ export default function WatchPartyPanel({
         isOpen: nextOpen,
       });
       setRoom(data.room);
+      window.dispatchEvent(new Event('narmax:watch-party-updated'));
       toast.success(nextOpen ? 'Room is now Open for everyone' : 'Room is now Invite-Only');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update privacy');
@@ -444,6 +446,7 @@ export default function WatchPartyPanel({
   const handleEndParty = async () => {
     try {
       await api.delete(`/api/watch-party/${partyCode}`);
+      window.dispatchEvent(new Event('narmax:watch-party-updated'));
       toast.success('Watch Together ended');
       onRoomEnded?.();
     } catch (err) {

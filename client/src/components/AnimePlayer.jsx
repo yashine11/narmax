@@ -38,6 +38,7 @@ export default function AnimePlayer({
   onProgress,
   theaterMode = false,
   onToggleTheater,
+  guestLocked = false,
   externalSync = null,
   onPlaybackSync,
 }) {
@@ -271,6 +272,7 @@ export default function AnimePlayer({
   }, [nextCountdown, onNextEpisode]);
 
   const togglePlay = useCallback(() => {
+    if (guestLocked) return;
     const video = videoRef.current;
     if (!video) return;
     bumpControls();
@@ -279,10 +281,11 @@ export default function AnimePlayer({
     } else {
       video.pause();
     }
-  }, [bumpControls]);
+  }, [bumpControls, guestLocked]);
 
   const seekBy = useCallback(
     (delta) => {
+      if (guestLocked) return;
       const video = videoRef.current;
       if (!video || !Number.isFinite(video.duration)) return;
       bumpControls();
@@ -383,6 +386,7 @@ export default function AnimePlayer({
   }, [activeStream, bumpControls, loadingStream, seekBy, subtitles.length, toggleFullscreen, togglePlay]);
 
   const handleSeekBarClick = (e) => {
+    if (guestLocked) return;
     const video = videoRef.current;
     if (!video || !duration) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -601,7 +605,7 @@ export default function AnimePlayer({
         </div>
       )}
 
-      {!loadingStream && !streamError && !playing && !buffering && (
+      {!loadingStream && !streamError && !playing && !buffering && !guestLocked && (
         <button
           type="button"
           onClick={togglePlay}
@@ -612,6 +616,12 @@ export default function AnimePlayer({
             <path d="M8 5v14l11-7z" />
           </svg>
         </button>
+      )}
+
+      {guestLocked && (
+        <div className="pointer-events-none absolute top-3 right-3 z-25 rounded-full border border-narmax-cyan/40 bg-black/75 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-narmax-cyan backdrop-blur-md">
+          Host controls playback
+        </div>
       )}
 
       {skipFeedback && (
@@ -667,26 +677,28 @@ export default function AnimePlayer({
             {durationMinutes && <span className="text-zinc-300">• {durationMinutes} min</span>}
           </div>
 
-          <div className="flex items-center gap-2">
-            {hasPrev && (
-              <button
-                type="button"
-                onClick={onPrevEpisode}
-                className="rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-200 hover:border-white/35 hover:text-white"
-              >
-                Prev EP
-              </button>
-            )}
-            {hasNext && (
-              <button
-                type="button"
-                onClick={onNextEpisode}
-                className="rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-200 hover:border-narmax-cyan hover:text-narmax-cyan"
-              >
-                Next EP
-              </button>
-            )}
-          </div>
+          {!guestLocked && (
+            <div className="flex items-center gap-2">
+              {hasPrev && (
+                <button
+                  type="button"
+                  onClick={onPrevEpisode}
+                  className="rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-200 hover:border-white/35 hover:text-white"
+                >
+                  Prev EP
+                </button>
+              )}
+              {hasNext && (
+                <button
+                  type="button"
+                  onClick={onNextEpisode}
+                  className="rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-200 hover:border-narmax-cyan hover:text-narmax-cyan"
+                >
+                  Next EP
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Sleek Interactive Seek Bar */}
@@ -696,11 +708,11 @@ export default function AnimePlayer({
           aria-valuemin={0}
           aria-valuemax={Math.floor(duration)}
           aria-valuenow={Math.floor(currentTime)}
-          tabIndex={0}
+          tabIndex={guestLocked ? -1 : 0}
           onClick={handleSeekBarClick}
-          onMouseMove={handleSeekBarHover}
+          onMouseMove={guestLocked ? undefined : handleSeekBarHover}
           onMouseLeave={() => setHoverSeek(null)}
-          className="group/seek relative mb-3 flex h-4 cursor-pointer items-center"
+          className={`group/seek relative mb-3 flex h-4 items-center ${guestLocked ? 'pointer-events-none' : 'cursor-pointer'}`}
         >
           {hoverSeek && (
             <div
@@ -730,53 +742,57 @@ export default function AnimePlayer({
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Left Controls */}
           <div className="flex items-center gap-2">
-            {/* Play / Pause */}
-            <button
-              type="button"
-              onClick={togglePlay}
-              aria-label={playing ? 'Pause' : 'Play'}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900/90 text-white ring-1 ring-white/15 backdrop-blur-md transition hover:bg-zinc-800 hover:ring-white/30"
-            >
-              {playing ? (
-                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
-                  <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" fill="currentColor" className="ml-0.5 h-4 w-4">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              )}
-            </button>
+            {!guestLocked && (
+              <>
+                {/* Play / Pause */}
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  aria-label={playing ? 'Pause' : 'Play'}
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900/90 text-white ring-1 ring-white/15 backdrop-blur-md transition hover:bg-zinc-800 hover:ring-white/30"
+                >
+                  {playing ? (
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+                      <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="ml-0.5 h-4 w-4">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  )}
+                </button>
 
-            {/* -10s / +10s Pill Cluster */}
-            <div className="flex items-center gap-1 rounded-full bg-zinc-900/90 px-1.5 py-1 ring-1 ring-white/15 backdrop-blur-md">
-              <button
-                type="button"
-                onClick={() => seekBy(-10)}
-                title="Rewind 10s"
-                aria-label="Rewind 10 seconds"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-200 transition hover:bg-white/10 hover:text-white"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="h-5 w-5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12.5 8.5 9.5 5.5l3-3" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9.8 5.5A7.5 7.5 0 1 0 19.5 13" />
-                  <text x="12" y="15.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.5" fontWeight="800">10</text>
-                </svg>
-              </button>
-              <button
-                type="button"
-                onClick={() => seekBy(10)}
-                title="Forward 10s"
-                aria-label="Forward 10 seconds"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-200 transition hover:bg-white/10 hover:text-white"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="h-5 w-5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M11.5 8.5 14.5 5.5l-3-3" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M14.2 5.5A7.5 7.5 0 1 1 4.5 13" />
-                  <text x="12" y="15.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.5" fontWeight="800">10</text>
-                </svg>
-              </button>
-            </div>
+                {/* -10s / +10s Pill Cluster */}
+                <div className="flex items-center gap-1 rounded-full bg-zinc-900/90 px-1.5 py-1 ring-1 ring-white/15 backdrop-blur-md">
+                  <button
+                    type="button"
+                    onClick={() => seekBy(-10)}
+                    title="Rewind 10s"
+                    aria-label="Rewind 10 seconds"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-200 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="h-5 w-5">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12.5 8.5 9.5 5.5l3-3" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9.8 5.5A7.5 7.5 0 1 0 19.5 13" />
+                      <text x="12" y="15.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.5" fontWeight="800">10</text>
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => seekBy(10)}
+                    title="Forward 10s"
+                    aria-label="Forward 10 seconds"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-200 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="h-5 w-5">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M11.5 8.5 14.5 5.5l-3-3" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M14.2 5.5A7.5 7.5 0 1 1 4.5 13" />
+                      <text x="12" y="15.5" textAnchor="middle" fill="currentColor" stroke="none" fontSize="6.5" fontWeight="800">10</text>
+                    </svg>
+                  </button>
+                </div>
+              </>
+            )}
 
             {/* Volume + Expandable Slider */}
             <div className="group/vol flex items-center gap-1 rounded-full bg-zinc-900/90 px-2.5 py-1 ring-1 ring-white/15 backdrop-blur-md">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../api/client.js';
 import HeroCarousel from '../components/HeroCarousel.jsx';
 import NewYear2027Banner from '../components/NewYear2027Banner.jsx';
@@ -86,6 +87,7 @@ export default function Home() {
   const [err, setErr] = useState(null);
   const [retrying, setRetrying] = useState(false);
   const [continueWatching, setContinueWatching] = useState([]);
+  const [publicParties, setPublicParties] = useState([]);
 
   const loadHome = useCallback((isRetry = false) => {
     if (isRetry) {
@@ -116,6 +118,24 @@ export default function Home() {
     window.addEventListener('narmax:taste-updated', onTasteUpdated);
     return () => window.removeEventListener('narmax:taste-updated', onTasteUpdated);
   }, [loadHome, user?.id, user?.onboarding_completed]);
+
+  useEffect(() => {
+    const loadPublicParties = () => {
+      api
+        .get('/api/watch-party/public')
+        .then((res) => setPublicParties(res.data?.rooms || []))
+        .catch(() => {});
+    };
+    loadPublicParties();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) loadPublicParties();
+    }, 8000);
+    window.addEventListener('narmax:watch-party-updated', loadPublicParties);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('narmax:watch-party-updated', loadPublicParties);
+    };
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -190,6 +210,79 @@ export default function Home() {
 
         {/* Browse by Provider Row */}
         <BrowseByProvider />
+
+        {/* Live Public Watch Together ("Watch with me?") Red Cards */}
+        {publicParties.length > 0 && (
+          <section className="mb-10 sm:mb-14">
+            <div className="mx-auto mb-4 flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-end justify-between gap-4 px-4 sm:px-10 md:px-16 tv:px-24">
+              <div>
+                <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.24em] text-[#ff4d57]">
+                  <span className="h-2 w-2 rounded-full bg-[#e50914] animate-pulse" />
+                  Live Public Watch Together
+                </p>
+                <h2 className="mt-1.5 text-2xl font-black text-white sm:text-3xl 3xl:text-4xl">
+                  Watch with me?
+                </h2>
+              </div>
+              <Link
+                to="/watch-together"
+                className="rounded-full border border-red-500/40 bg-red-600/15 px-4 py-1.5 text-xs font-bold text-red-200 transition hover:bg-red-600/30 hover:text-white"
+              >
+                All Rooms →
+              </Link>
+            </div>
+
+            <div className="premium-row-scroll no-scrollbar mx-auto flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] gap-3.5 sm:gap-4 overflow-x-auto px-4 sm:px-10 md:px-16 tv:px-24">
+              {publicParties.map((room) => (
+                <Link
+                  key={room.code}
+                  to={`/watch-party/${room.code}`}
+                  className="group relative w-[165px] sm:w-[195px] md:w-[210px] shrink-0 overflow-hidden rounded-2xl border-2 border-[#e50914] bg-gradient-to-b from-[#45090d] via-[#1c0407] to-black shadow-[0_12px_34px_rgba(229,9,20,0.4)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_42px_rgba(229,9,20,0.65)]"
+                >
+                  <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#220609]">
+                    {room.poster ? (
+                      <img
+                        src={room.poster}
+                        alt={room.title}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center p-3 text-center text-xs font-bold text-red-100">
+                        {room.title}
+                      </div>
+                    )}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2a0407] via-red-950/20 to-red-950/35" />
+
+                    {/* Red "Watch with me?" Badge */}
+                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#e50914] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-lg">
+                      <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                      Watch with me?
+                    </span>
+
+                    {/* Member count pill */}
+                    <span className="absolute top-2.5 right-2.5 rounded-full bg-black/80 px-2 py-0.5 text-[10px] font-bold text-red-200 ring-1 ring-red-500/40">
+                      {room.member_count}/4
+                    </span>
+
+                    {/* Bottom card info */}
+                    <div className="absolute bottom-0 left-0 right-0 p-3">
+                      <p className="line-clamp-1 text-sm font-black text-white drop-shadow">
+                        {room.title}
+                      </p>
+                      <p className="mt-0.5 truncate text-[11px] font-semibold text-red-200">
+                        Host: {room.host_username || 'Member'}
+                      </p>
+                      <span className="mt-2 inline-flex w-full items-center justify-center rounded-lg bg-[#e50914] py-1.5 text-[11px] font-black text-white transition group-hover:bg-red-500">
+                        Watch with me? →
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         {data.recommended?.length > 0 && (
           <Row title="Recommended For You" movies={data.recommended} />

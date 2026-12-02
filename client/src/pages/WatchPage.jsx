@@ -158,6 +158,8 @@ export default function WatchPage() {
   const { user } = useAuth();
   const [createPartyOpen, setCreatePartyOpen] = useState(false);
   const [partyHost, setPartyHost] = useState(false);
+  const isPartyGuest = Boolean(partyCode && !partyHost);
+  const [guestIframeLocked, setGuestIframeLocked] = useState(false);
   const { refresh: refreshProgress, getProgress } = useProgress();
   const outlet = useOutletContext();
   const kids = outlet?.kids === true;
@@ -351,6 +353,7 @@ export default function WatchPage() {
 
   const pickSource = useCallback(
     (nextIndex) => {
+      if (isPartyGuest) return;
       if (nextIndex === activeIdx || nextIndex < 0 || nextIndex >= sources.length) return;
       setSwitching(true);
       setPlayerReady(false);
@@ -360,21 +363,23 @@ export default function WatchPage() {
         api.post(`/api/watch-party/${partyCode}/sync`, { serverIdx: nextIndex }).catch(() => {});
       }
     },
-    [activeIdx, partyCode, partyHost, sources.length]
+    [activeIdx, isPartyGuest, partyCode, partyHost, sources.length]
   );
 
   const tryNextSource = useCallback(() => {
+    if (isPartyGuest) return;
     if (activeIdx < sources.length - 1) {
       pickSource(activeIdx + 1);
       return;
     }
     toast.error('No more sources available');
-  }, [activeIdx, pickSource, sources.length]);
+  }, [activeIdx, isPartyGuest, pickSource, sources.length]);
 
   const reloadCurrentSource = useCallback(() => {
     if (!activeSource) return;
     setSwitching(true);
     setPlayerReady(false);
+    setGuestIframeLocked(false);
     const current = activeIdx;
     setActiveIdx(-1);
     setTimeout(() => setActiveIdx(current), 100);
@@ -427,11 +432,13 @@ export default function WatchPage() {
   }, [currentSeasonIndex, episode, maxCurrentEpisode, season, sortedSeasons, type]);
 
   const navigateToEpisode = useCallback(
-    (target) => {
+    (target, fromHostSync = false) => {
       if (!target) return;
+      if (isPartyGuest && !fromHostSync) return;
       setSwitching(true);
       setPlayerReady(false);
       setPlayerStatus('idle');
+      setGuestIframeLocked(false);
       autoAdvanceRef.current = false;
       const partySuffix = partyCode ? `&party=${encodeURIComponent(partyCode)}` : '';
       navigate(`/watch/${id}?type=tv&season=${target.season}&episode=${target.episode}${partySuffix}`, { replace: true });
@@ -439,24 +446,28 @@ export default function WatchPage() {
         api.post(`/api/watch-party/${partyCode}/sync`, { season: target.season, episode: target.episode }).catch(() => {});
       }
     },
-    [id, navigate, partyCode, partyHost]
+    [id, isPartyGuest, navigate, partyCode, partyHost]
   );
 
   const handlePartyRoomUpdate = useCallback(
     (room, isHostFlag) => {
       setPartyHost(Boolean(isHostFlag));
-      if (!room || isHostFlag) return;
+      if (!room || isHostFlag) {
+        setGuestIframeLocked(false);
+        return;
+      }
       if (type === 'tv' && (Number(room.season) !== season || Number(room.episode) !== episode)) {
-        navigate(`/watch/${id}?type=tv&season=${room.season}&episode=${room.episode}&party=${partyCode}`, { replace: true });
+        navigateToEpisode({ season: room.season, episode: room.episode }, true);
         return;
       }
       if (Number.isFinite(room.server_idx) && room.server_idx !== activeIdx && room.server_idx < sources.length) {
         setSwitching(true);
         setPlayerReady(false);
+        setGuestIframeLocked(false);
         setActiveIdx(room.server_idx);
       }
     },
-    [activeIdx, episode, id, navigate, partyCode, season, sources.length, type]
+    [activeIdx, episode, navigateToEpisode, season, sources.length, type]
   );
 
   const handleExitParty = useCallback(() => {
@@ -714,7 +725,7 @@ export default function WatchPage() {
                   key={src}
                   title="player"
                   src={src}
-                  className="h-full w-full border-0"
+                  className={`h-full w-full border-0 ${isPartyGuest && guestIframeLocked ? 'pointer-events-none' : ''}`}
                   allow="autoplay; fullscreen; picture-in-picture; encrypted-media; accelerometer; gyroscope"
                   allowFullScreen
                   onLoad={handleIframeLoad}
@@ -725,6 +736,25 @@ export default function WatchPage() {
                     <div className="h-8 w-8 animate-spin rounded-full border-2 border-narmax-red border-t-transparent" />
                     <span>Resolving player stream...</span>
                   </div>
+                </div>
+              )}
+
+              {/* Guest Watch Together Lock Overlay */}
+              {isPartyGuest && src && (
+                <div className="pointer-events-none absolute bottom-3 left-3 z-40 flex items-center gap-2">
+                  {!guestIframeLocked ? (
+                    <button
+                      type="button"
+                      onClick={() => setGuestIframeLocked(true)}
+                      className="pointer-events-auto rounded-full border border-narmax-cyan/40 bg-black/80 px-3 py-1 text-[11px] font-bold text-narmax-cyan backdrop-blur-md transition hover:bg-black"
+                    >
+                      Started playing? Lock controls
+                    </button>
+                  ) : (
+                    <span className="rounded-full border border-narmax-cyan/40 bg-black/80 px-3 py-1 text-[11px] font-bold text-narmax-cyan backdrop-blur-md">
+                      Host controls playback · Watch &amp; Chat
+                    </span>
+                  )}
                 </div>
               )}
 
@@ -849,39 +879,45 @@ export default function WatchPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 sm:gap-2.5">
-                    {sources.map((source, index) => (
-                      <button
-                        key={source.id}
-                        type="button"
-                        onClick={() => pickSource(index)}
-                        className={`group relative overflow-hidden rounded-xl border px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider transition-all duration-300 ${
-                          index === activeIdx
-                            ? 'border-narmax-cyan bg-narmax-cyan/15 text-narmax-cyan shadow-[0_0_15px_rgba(86,207,225,0.25)]'
-                            : 'border-white/10 bg-white/5 text-zinc-400 hover:border-white/30 hover:bg-white/10 hover:text-white'
-                        }`}
-                      >
-                        {index === activeIdx && <span className="absolute inset-0 bg-narmax-cyan/5 animate-pulse" />}
-                        <span className="relative z-10 flex items-center gap-2">
-                          <span>{source.label}</span>
-                          {source.badge && (
-                            <span
-                              className={`rounded-md px-1.5 py-0.5 text-[9px] font-medium tracking-normal ${
-                                index === activeIdx
-                                  ? 'bg-narmax-cyan/20 text-narmax-cyan'
-                                  : 'bg-white/10 text-zinc-300'
-                              }`}
-                            >
-                              {source.badge}
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    ))}
+                    {isPartyGuest ? (
+                      <p className="text-xs font-bold text-narmax-cyan">
+                        Only the Host controls servers and episodes during Watch Together.
+                      </p>
+                    ) : (
+                      sources.map((source, index) => (
+                        <button
+                          key={source.id}
+                          type="button"
+                          onClick={() => pickSource(index)}
+                          className={`group relative overflow-hidden rounded-xl border px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider transition-all duration-300 ${
+                            index === activeIdx
+                              ? 'border-narmax-cyan bg-narmax-cyan/15 text-narmax-cyan shadow-[0_0_15px_rgba(86,207,225,0.25)]'
+                              : 'border-white/10 bg-white/5 text-zinc-400 hover:border-white/30 hover:bg-white/10 hover:text-white'
+                          }`}
+                        >
+                          {index === activeIdx && <span className="absolute inset-0 bg-narmax-cyan/5 animate-pulse" />}
+                          <span className="relative z-10 flex items-center gap-2">
+                            <span>{source.label}</span>
+                            {source.badge && (
+                              <span
+                                className={`rounded-md px-1.5 py-0.5 text-[9px] font-medium tracking-normal ${
+                                  index === activeIdx
+                                    ? 'bg-narmax-cyan/20 text-narmax-cyan'
+                                    : 'bg-white/10 text-zinc-300'
+                                }`}
+                              >
+                                {source.badge}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      ))
+                    )}
                   </div>
                 </div>
 
                 {/* TV Previous / Next Episode Navigation */}
-                {type === 'tv' && (
+                {type === 'tv' && !isPartyGuest && (
                   <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 py-3 border-y border-white/5">
                     <button
                       onClick={() => navigateToEpisode(previousEpisodeTarget)}
@@ -964,8 +1000,9 @@ export default function WatchPage() {
                   {sortedSeasons.length > 0 && (
                     <select
                       value={selectedSeason}
+                      disabled={isPartyGuest}
                       onChange={(e) => setSelectedSeason(Number(e.target.value))}
-                      className="rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-white outline-none transition focus:border-narmax-cyan"
+                      className="rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-white outline-none transition focus:border-narmax-cyan disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {sortedSeasons.map((s) => (
                         <option key={s.id || s.season_number} value={s.season_number}>
@@ -1003,13 +1040,14 @@ export default function WatchPage() {
                         <button
                           key={ep.id || ep.episode_number}
                           type="button"
+                          disabled={isPartyGuest}
                           onClick={() =>
                             navigateToEpisode({
                               season: selectedSeason,
                               episode: ep.episode_number,
                             })
                           }
-                          className={`group flex w-full cursor-pointer gap-3 rounded-xl border p-2 text-left transition-all duration-200 ${
+                          className={`group flex w-full gap-3 rounded-xl border p-2 text-left transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 ${
                             isCurrent
                               ? 'border-narmax-cyan bg-narmax-cyan/10 shadow-[0_0_15px_rgba(86,207,225,0.15)]'
                               : 'border-white/5 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.06]'

@@ -139,6 +139,7 @@ router.get('/messages/search-users', authenticate, messageController.searchUsers
 router.get('/messages/:partnerId', authenticate, messageController.getConversation);
 router.post('/messages', authenticate, messageController.sendMessage);
 
+router.get('/watch-party/public', watchPartyController.listPublicRooms);
 router.get('/watch-party/lobby', authenticate, watchPartyController.listRooms);
 router.get('/watch-party/search-users', authenticate, watchPartyController.searchUsers);
 router.post('/watch-party', authenticate, watchPartyController.createRoom);

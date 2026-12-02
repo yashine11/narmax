@@ -121,6 +121,7 @@ export default function AnimeWatch() {
 
   const goToEpisode = useCallback(
     (epNumber) => {
+      if (partyCode && !partyHost) return;
       const nextParams = { ep: String(epNumber), lang: language };
       if (partyCode) nextParams.party = partyCode;
       setSearchParams(nextParams, { replace: true });
@@ -282,63 +283,72 @@ export default function AnimeWatch() {
               onProgress={handleProgress}
               theaterMode={theaterMode}
               onToggleTheater={toggleTheater}
+              guestLocked={Boolean(partyCode && !partyHost)}
               externalSync={partySync}
               onPlaybackSync={handleHostPlaybackSync}
             />
 
             {/* Quick Provider / Audio Bar Below Player */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
-                  Server:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setProvider('auto')}
-                  className={`rounded-full px-3 py-1 text-xs font-bold transition ${
-                    provider === 'auto'
-                      ? 'bg-narmax-cyan text-black'
-                      : 'border border-white/15 bg-black/40 text-zinc-300 hover:text-white'
-                  }`}
-                >
-                  Auto
-                </button>
-                {providers.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setProvider(p.id)}
-                    className={`rounded-full px-3 py-1 text-xs font-bold transition ${
-                      provider === p.id
-                        ? 'bg-narmax-cyan text-black'
-                        : activeProvider === p.id && provider === 'auto'
-                          ? 'border border-narmax-cyan/50 bg-narmax-cyan/15 text-narmax-cyan'
+              {partyCode && !partyHost ? (
+                <p className="text-xs font-bold text-narmax-cyan">
+                  Only the Host can switch servers or episodes. Sit back, watch, and chat!
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
+                      Server:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setProvider('auto')}
+                      className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                        provider === 'auto'
+                          ? 'bg-narmax-cyan text-black'
                           : 'border border-white/15 bg-black/40 text-zinc-300 hover:text-white'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
+                      }`}
+                    >
+                      Auto
+                    </button>
+                    {providers.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setProvider(p.id)}
+                        className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                          provider === p.id
+                            ? 'bg-narmax-cyan text-black'
+                            : activeProvider === p.id && provider === 'auto'
+                              ? 'border border-narmax-cyan/50 bg-narmax-cyan/15 text-narmax-cyan'
+                              : 'border border-white/15 bg-black/40 text-zinc-300 hover:text-white'
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={!hasPrev}
-                  onClick={() => goToEpisode(episode - 1)}
-                  className="rounded-full border border-white/15 bg-black/50 px-3.5 py-1.5 text-xs font-bold text-white transition hover:border-narmax-cyan disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  ← Prev
-                </button>
-                <button
-                  type="button"
-                  disabled={!hasNext}
-                  onClick={() => goToEpisode(episode + 1)}
-                  className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-black transition hover:bg-zinc-200 disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  Next →
-                </button>
-              </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={!hasPrev}
+                      onClick={() => goToEpisode(episode - 1)}
+                      className="rounded-full border border-white/15 bg-black/50 px-3.5 py-1.5 text-xs font-bold text-white transition hover:border-narmax-cyan disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      ← Prev
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!hasNext}
+                      onClick={() => goToEpisode(episode + 1)}
+                      className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-black transition hover:bg-zinc-200 disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      Next →
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -376,8 +386,9 @@ export default function AnimeWatch() {
                     <button
                       key={ep.number}
                       type="button"
+                      disabled={Boolean(partyCode && !partyHost)}
                       onClick={() => goToEpisode(ep.number)}
-                      className={`group flex w-full items-center gap-3 rounded-xl border p-2 text-left transition ${
+                      className={`group flex w-full items-center gap-3 rounded-xl border p-2 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
                         isCurrent
                           ? 'border-narmax-cyan bg-narmax-cyan/10 shadow-[0_0_15px_rgba(86,207,225,0.15)]'
                           : 'border-white/5 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.06]'
