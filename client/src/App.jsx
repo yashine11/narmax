@@ -6,6 +6,7 @@ import KidsShell from './components/kids/KidsShell.jsx';
 import AnimeShell from './components/anime/AnimeShell.jsx';
 import Home from './pages/Home.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
+import Snowfall from './components/Snowfall.jsx';
 
 const MovieDetail = lazy(() => import('./pages/MovieDetail.jsx'));
 const TvDetail = lazy(() => import('./pages/TvDetail.jsx'));
@@ -49,6 +50,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <Snowfall />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route element={<Layout />}>
