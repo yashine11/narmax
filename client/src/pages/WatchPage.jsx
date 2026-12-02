@@ -426,7 +426,7 @@ export default function WatchPage() {
       setPlayerReady(false);
       setPlayerStatus('idle');
       autoAdvanceRef.current = false;
-      navigate(`/watch/${id}?type=tv&season=${target.season}&episode=${target.episode}`);
+      navigate(`/watch/${id}?type=tv&season=${target.season}&episode=${target.episode}`, { replace: true });
     },
     [id, navigate]
   );

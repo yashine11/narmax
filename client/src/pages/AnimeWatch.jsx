@@ -116,7 +116,7 @@ export default function AnimeWatch() {
 
   const goToEpisode = useCallback(
     (epNumber) => {
-      setSearchParams({ ep: String(epNumber), lang: language });
+      setSearchParams({ ep: String(epNumber), lang: language }, { replace: true });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [language, setSearchParams]
@@ -124,7 +124,7 @@ export default function AnimeWatch() {
 
   const handleLanguageChange = useCallback(
     (nextLang) => {
-      setSearchParams({ ep: String(episode), lang: nextLang });
+      setSearchParams({ ep: String(episode), lang: nextLang }, { replace: true });
     },
     [episode, setSearchParams]
   );

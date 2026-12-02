@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import api from '../api/client.js';
 import AdminAvatar from './AdminAvatar.jsx';
 import Logo from './Logo.jsx';
+import { useSmartBack } from '../hooks/useSmartBack.js';
 
 
 const NAV_LINKS = [
@@ -64,6 +65,7 @@ function formatTimeAgo(dateString) {
 export default function Navbar() {
   const { user, logout } = useAuth();
   const location = useLocation();
+  const handleBack = useSmartBack();
   const [scrolled, setScrolled] = useState(false);
   const [q, setQ] = useState('');
   const [suggest, setSuggest] = useState([]);
@@ -278,7 +280,7 @@ export default function Navbar() {
             {location.pathname !== '/' && (
               <button
                 type="button"
-                onClick={() => navigate(-1)}
+                onClick={handleBack}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 active:scale-95"
                 title="Go back"
                 aria-label="Go back"

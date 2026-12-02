@@ -4,11 +4,13 @@ import api from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import AdminAvatar from '../AdminAvatar.jsx';
 import RouteLoadingBar from '../RouteLoadingBar.jsx';
+import { useSmartBack } from '../../hooks/useSmartBack.js';
 
 export default function AnimeShell() {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const handleBack = useSmartBack();
 
   const [scrolled, setScrolled] = useState(false);
   const [showTop, setShowTop] = useState(false);
@@ -88,8 +90,9 @@ export default function AnimeShell() {
             {location.pathname !== '/anime' && (
               <button
                 type="button"
-                onClick={() => navigate(-1)}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-fuchsia-400/25 bg-fuchsia-500/10 text-white transition hover:border-rose-400 hover:bg-rose-500/20"
+                onClick={handleBack}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-fuchsia-400/25 bg-fuchsia-500/10 text-white transition hover:border-rose-400 hover:bg-rose-500/20 active:scale-95"
+                title="Go back"
                 aria-label="Go back"
               >
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">

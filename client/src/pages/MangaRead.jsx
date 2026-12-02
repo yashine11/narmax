@@ -118,7 +118,7 @@ export default function MangaRead() {
       if (chObj.id && nextProvider === providerParam) {
         nextParams.unitId = chObj.id;
       }
-      setSearchParams(nextParams);
+      setSearchParams(nextParams, { replace: true });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [providerParam, setSearchParams]
@@ -128,7 +128,7 @@ export default function MangaRead() {
     setSearchParams({
       ch: String(chapterParam),
       provider: newProv,
-    });
+    }, { replace: true });
   };
 
   const toggleReadMode = () => {
