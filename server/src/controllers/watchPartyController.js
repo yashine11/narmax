@@ -72,8 +72,28 @@ async function getPartyMessages(partyId) {
     .then((rows) => rows.reverse());
 }
 
+function computeEffectivePlaybackTime(row) {
+  const base = Math.max(0, Number(row?.playback_time) || 0);
+  if (!row?.is_playing || !row?.playback_updated_at) {
+    return Math.floor(base);
+  }
+  const raw = String(row.playback_updated_at).trim();
+  const iso = raw.includes('T')
+    ? raw.endsWith('Z')
+      ? raw
+      : `${raw}Z`
+    : `${raw.replace(' ', 'T')}Z`;
+  const updatedMs = Date.parse(iso);
+  if (!Number.isFinite(updatedMs)) {
+    return Math.floor(base);
+  }
+  const elapsedSec = Math.max(0, (Date.now() - updatedMs) / 1000);
+  return Math.floor(base + elapsedSec);
+}
+
 function formatRoom(row, memberCount = undefined) {
   if (!row) return null;
+  const effectiveTime = computeEffectivePlaybackTime(row);
   return {
     id: row.id,
     code: row.code,
@@ -88,6 +108,7 @@ function formatRoom(row, memberCount = undefined) {
     episode: Number(row.episode) || 1,
     server_idx: Number(row.server_idx) || 0,
     playback_time: Number(row.playback_time) || 0,
+    effective_playback_time: effectiveTime,
     is_playing: Boolean(row.is_playing),
     playback_updated_at: row.playback_updated_at,
     is_open: Boolean(row.is_open),
