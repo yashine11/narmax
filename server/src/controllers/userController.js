@@ -16,26 +16,28 @@ import {
   getPopularMovies,
   getTrendingTv,
   getTvRecommendations,
+  searchMovies,
+  searchTv,
 } from '../services/tmdbService.js';
 
 const IMG_W342 = process.env.IMG_W342 || 'https://image.tmdb.org/t/p/w342';
 const IMG_W1280 = process.env.IMG_W1280 || 'https://image.tmdb.org/t/p/w1280';
 
 const CURATED_TASTE_GENRES = [
-  { id: 28, tvGenreId: 10759, name: 'Action', icon: '⚡' },
-  { id: 12, tvGenreId: 10759, name: 'Adventure', icon: '🧭' },
-  { id: 35, tvGenreId: 35, name: 'Comedy', icon: '😂' },
-  { id: 18, tvGenreId: 18, name: 'Drama', icon: '🎭' },
-  { id: 878, tvGenreId: 10765, name: 'Sci-Fi', icon: '🚀' },
-  { id: 14, tvGenreId: 10765, name: 'Fantasy', icon: '✨' },
-  { id: 53, tvGenreId: 80, name: 'Thriller', icon: '🔥' },
-  { id: 27, tvGenreId: 9648, name: 'Horror', icon: '👻' },
-  { id: 80, tvGenreId: 80, name: 'Crime', icon: '🕵️' },
-  { id: 10749, tvGenreId: 18, name: 'Romance', icon: '💖' },
-  { id: 16, tvGenreId: 16, name: 'Animation', icon: '🎨' },
-  { id: 9648, tvGenreId: 9648, name: 'Mystery', icon: '🧩' },
-  { id: 10751, tvGenreId: 10751, name: 'Family', icon: '🏠' },
-  { id: 99, tvGenreId: 99, name: 'Documentary', icon: '🎬' },
+  { id: 28, tvGenreId: 10759, name: 'Action' },
+  { id: 12, tvGenreId: 10759, name: 'Adventure' },
+  { id: 35, tvGenreId: 35, name: 'Comedy' },
+  { id: 18, tvGenreId: 18, name: 'Drama' },
+  { id: 878, tvGenreId: 10765, name: 'Sci-Fi' },
+  { id: 14, tvGenreId: 10765, name: 'Fantasy' },
+  { id: 53, tvGenreId: 80, name: 'Thriller' },
+  { id: 27, tvGenreId: 9648, name: 'Horror' },
+  { id: 80, tvGenreId: 80, name: 'Crime' },
+  { id: 10749, tvGenreId: 18, name: 'Romance' },
+  { id: 16, tvGenreId: 16, name: 'Animation' },
+  { id: 9648, tvGenreId: 9648, name: 'Mystery' },
+  { id: 10751, tvGenreId: 10751, name: 'Family' },
+  { id: 99, tvGenreId: 99, name: 'Documentary' },
 ];
 
 const MOVIE_TO_TV_GENRE = new Map(CURATED_TASTE_GENRES.map((g) => [g.id, g.tvGenreId]));
@@ -164,22 +166,25 @@ export async function onboardingOptions(req, res) {
       return res.json({ genres: CURATED_TASTE_GENRES });
     }
 
+    const q = String(req.query.q || '').trim();
     const rawGenres = String(req.query.genres || '')
       .split(',')
       .map((v) => Number(v.trim()))
       .filter((n) => Number.isFinite(n) && n > 0);
 
     if (step === 'movies') {
-      const [p1, p2] = await Promise.all([
-        discoverMovies({ genreIds: rawGenres, genrePipe: true, voteCountGte: 250, page: 1 }),
-        rawGenres.length
-          ? discoverMovies({ genreIds: rawGenres, genrePipe: true, voteCountGte: 250, page: 2 })
-          : getPopularMovies(1),
-      ]);
-      const items = dedupeById([
-        ...(p1.results || []).map((m) => mapTasteItem(m, 'movie')),
-        ...(p2.results || []).map((m) => mapTasteItem(m, 'movie')),
-      ]).slice(0, 24);
+      const pages = q
+        ? await Promise.all([searchMovies(q, 1), searchMovies(q, 2)])
+        : await Promise.all([
+            discoverMovies({ genreIds: rawGenres, genrePipe: true, voteCountGte: 250, page: 1 }),
+            rawGenres.length
+              ? discoverMovies({ genreIds: rawGenres, genrePipe: true, voteCountGte: 250, page: 2 })
+              : getPopularMovies(1),
+            discoverMovies({ genreIds: rawGenres, genrePipe: true, voteCountGte: 250, page: 3 }),
+          ]);
+      const items = dedupeById(
+        pages.flatMap((p) => (p.results || []).map((m) => mapTasteItem(m, 'movie')))
+      ).slice(0, 36);
       return res.json({ items });
     }
 
@@ -187,16 +192,18 @@ export async function onboardingOptions(req, res) {
       const tvGenreIds = Array.from(
         new Set(rawGenres.map((id) => MOVIE_TO_TV_GENRE.get(id) || id).filter(Boolean))
       );
-      const [t1, t2] = await Promise.all([
-        discoverTv({ genreIds: tvGenreIds, genrePipe: true, voteCountGte: 120, page: 1 }),
-        tvGenreIds.length
-          ? discoverTv({ genreIds: tvGenreIds, genrePipe: true, voteCountGte: 120, page: 2 })
-          : getTrendingTv(1),
-      ]);
-      const items = dedupeById([
-        ...(t1.results || []).map((t) => mapTasteItem(t, 'tv')),
-        ...(t2.results || []).map((t) => mapTasteItem(t, 'tv')),
-      ]).slice(0, 24);
+      const pages = q
+        ? await Promise.all([searchTv(q, 1), searchTv(q, 2)])
+        : await Promise.all([
+            discoverTv({ genreIds: tvGenreIds, genrePipe: true, voteCountGte: 120, page: 1 }),
+            tvGenreIds.length
+              ? discoverTv({ genreIds: tvGenreIds, genrePipe: true, voteCountGte: 120, page: 2 })
+              : getTrendingTv(1),
+            discoverTv({ genreIds: tvGenreIds, genrePipe: true, voteCountGte: 120, page: 3 }),
+          ]);
+      const items = dedupeById(
+        pages.flatMap((p) => (p.results || []).map((t) => mapTasteItem(t, 'tv')))
+      ).slice(0, 36);
       return res.json({ items });
     }
 

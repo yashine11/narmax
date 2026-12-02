@@ -6,20 +6,20 @@ import { useAuth } from '../context/AuthContext.jsx';
 import Logo from './Logo.jsx';
 
 const FALLBACK_GENRES = [
-  { id: 28, tvGenreId: 10759, name: 'Action', icon: '⚡' },
-  { id: 12, tvGenreId: 10759, name: 'Adventure', icon: '🧭' },
-  { id: 35, tvGenreId: 35, name: 'Comedy', icon: '😂' },
-  { id: 18, tvGenreId: 18, name: 'Drama', icon: '🎭' },
-  { id: 878, tvGenreId: 10765, name: 'Sci-Fi', icon: '🚀' },
-  { id: 14, tvGenreId: 10765, name: 'Fantasy', icon: '✨' },
-  { id: 53, tvGenreId: 80, name: 'Thriller', icon: '🔥' },
-  { id: 27, tvGenreId: 9648, name: 'Horror', icon: '👻' },
-  { id: 80, tvGenreId: 80, name: 'Crime', icon: '🕵️' },
-  { id: 10749, tvGenreId: 18, name: 'Romance', icon: '💖' },
-  { id: 16, tvGenreId: 16, name: 'Animation', icon: '🎨' },
-  { id: 9648, tvGenreId: 9648, name: 'Mystery', icon: '🧩' },
-  { id: 10751, tvGenreId: 10751, name: 'Family', icon: '🏠' },
-  { id: 99, tvGenreId: 99, name: 'Documentary', icon: '🎬' },
+  { id: 28, tvGenreId: 10759, name: 'Action' },
+  { id: 12, tvGenreId: 10759, name: 'Adventure' },
+  { id: 35, tvGenreId: 35, name: 'Comedy' },
+  { id: 18, tvGenreId: 18, name: 'Drama' },
+  { id: 878, tvGenreId: 10765, name: 'Sci-Fi' },
+  { id: 14, tvGenreId: 10765, name: 'Fantasy' },
+  { id: 53, tvGenreId: 80, name: 'Thriller' },
+  { id: 27, tvGenreId: 9648, name: 'Horror' },
+  { id: 80, tvGenreId: 80, name: 'Crime' },
+  { id: 10749, tvGenreId: 18, name: 'Romance' },
+  { id: 16, tvGenreId: 16, name: 'Animation' },
+  { id: 9648, tvGenreId: 9648, name: 'Mystery' },
+  { id: 10751, tvGenreId: 10751, name: 'Family' },
+  { id: 99, tvGenreId: 99, name: 'Documentary' },
 ];
 
 const BYPASS_PREFIXES = ['/login', '/register', '/auth/callback', '/watch', '/anime/watch', '/manga/read', '/kids'];
@@ -33,18 +33,19 @@ function isProfileGateDone() {
   }
 }
 
-function toggleFixedSelection(prev, id, limit, label) {
-  if (prev.includes(id)) {
-    return prev.filter((item) => item !== id);
+function togglePickedItem(prevList, item, limit, label) {
+  const exists = prevList.some((entry) => entry.id === item.id);
+  if (exists) {
+    return prevList.filter((entry) => entry.id !== item.id);
   }
-  if (prev.length >= limit) {
+  if (prevList.length >= limit) {
     toast(`You already selected ${limit} ${label}. Unselect one to swap.`);
-    return prev;
+    return prevList;
   }
-  return [...prev, id];
+  return [...prevList, { id: item.id, title: item.title || 'Title' }];
 }
 
-function MediaSelectionGrid({ items, selectedIds, onToggle, loading }) {
+function MediaSelectionGrid({ items, selectedItems, onToggle, loading }) {
   if (loading) {
     return (
       <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 gap-3">
@@ -58,7 +59,7 @@ function MediaSelectionGrid({ items, selectedIds, onToggle, loading }) {
   if (!items.length) {
     return (
       <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-10 text-center text-sm text-zinc-400">
-        No titles found. Try going back to adjust your categories.
+        No titles found. Try a different search or adjust your categories.
       </div>
     );
   }
@@ -66,13 +67,13 @@ function MediaSelectionGrid({ items, selectedIds, onToggle, loading }) {
   return (
     <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 gap-3">
       {items.map((item) => {
-        const selected = selectedIds.includes(item.id);
+        const selected = selectedItems.some((entry) => entry.id === item.id);
         const year = String(item.release_date || '').slice(0, 4);
         return (
           <button
             key={item.id}
             type="button"
-            onClick={() => onToggle(item.id)}
+            onClick={() => onToggle(item)}
             className={`group relative overflow-hidden rounded-xl border text-left transition-all duration-200 focus:outline-none ${
               selected
                 ? 'border-white ring-2 ring-white/80 scale-[0.98]'
@@ -98,7 +99,6 @@ function MediaSelectionGrid({ items, selectedIds, onToggle, loading }) {
 
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-transparent" />
 
-            {/* Selection badge */}
             <span
               className={`absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full border text-xs font-black transition ${
                 selected
@@ -113,7 +113,9 @@ function MediaSelectionGrid({ items, selectedIds, onToggle, loading }) {
               <p className="line-clamp-2 text-xs font-bold text-white leading-snug">{item.title}</p>
               <div className="mt-0.5 flex items-center gap-2 text-[10px] text-zinc-300">
                 {year && <span>{year}</span>}
-                {item.vote_average ? <span className="text-amber-300">★ {Number(item.vote_average).toFixed(1)}</span> : null}
+                {item.vote_average ? (
+                  <span className="text-zinc-200">{Number(item.vote_average).toFixed(1)}</span>
+                ) : null}
               </div>
             </div>
           </button>
@@ -135,6 +137,8 @@ export default function TasteOnboardingModal() {
   const [selectedMovies, setSelectedMovies] = useState([]);
   const [tvOptions, setTvOptions] = useState([]);
   const [selectedTv, setSelectedTv] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [loadingOptions, setLoadingOptions] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -147,12 +151,30 @@ export default function TasteOnboardingModal() {
       !isBypassedRoute
   );
 
-  // Sync with IntroProfileGate completion so onboarding pops up right after choosing a profile
   useEffect(() => {
     const syncEntered = () => setProfileEntered(isProfileGateDone());
     window.addEventListener('narmax:profile-entered', syncEntered);
     return () => window.removeEventListener('narmax:profile-entered', syncEntered);
   }, []);
+
+  // Reset search query when changing steps
+  useEffect(() => {
+    setSearchQuery('');
+    setDebouncedQuery('');
+  }, [step]);
+
+  // Debounce search input
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      setDebouncedQuery('');
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(trimmed);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
   // Load genre table options once modal is ready
   useEffect(() => {
@@ -168,7 +190,7 @@ export default function TasteOnboardingModal() {
     return undefined;
   }, [shouldOpen]);
 
-  // Fetch Step 2 Movies or Step 3 TV Shows when advancing
+  // Fetch Step 2 Movies or Step 3 TV Shows (genre recommendations or live search)
   useEffect(() => {
     if (!shouldOpen || (step !== 2 && step !== 3)) return undefined;
     const genreParam = selectedGenres.join(',');
@@ -180,6 +202,7 @@ export default function TasteOnboardingModal() {
         params: {
           step: step === 2 ? 'movies' : 'tv',
           genres: genreParam,
+          ...(debouncedQuery ? { q: debouncedQuery } : {}),
         },
       })
       .then((res) => {
@@ -198,7 +221,7 @@ export default function TasteOnboardingModal() {
     return () => {
       cancelled = true;
     };
-  }, [shouldOpen, step, selectedGenres]);
+  }, [shouldOpen, step, selectedGenres, debouncedQuery]);
 
   if (!shouldOpen) return null;
 
@@ -220,8 +243,8 @@ export default function TasteOnboardingModal() {
     try {
       const { data } = await api.post('/api/user/onboarding', {
         genres: selectedGenres,
-        movieIds: selectedMovies,
-        tvIds: selectedTv,
+        movieIds: selectedMovies.map((m) => m.id),
+        tvIds: selectedTv.map((t) => t.id),
       });
       if (data?.user) {
         setUser(data.user);
@@ -244,10 +267,10 @@ export default function TasteOnboardingModal() {
 
   const stepMeta =
     step === 1
-      ? { title: 'Choose 4 categories you love', subtitle: 'Pick 4 genres to shape your movies & shows feed.' }
+      ? { title: 'Choose 4 categories you love', subtitle: 'Pick 4 genres to shape your movies and shows feed.' }
       : step === 2
-        ? { title: 'Pick 4 movies you like', subtitle: 'We picked popular titles from your categories.' }
-        : { title: 'Pick 4 TV shows you like', subtitle: 'Almost done — choose 4 series to tailor your recommendations.' };
+        ? { title: 'Pick 4 movies you like', subtitle: 'Choose from suggested hits or search for any movie you want.' }
+        : { title: 'Pick 4 TV shows you like', subtitle: 'Choose from suggested series or search for any show you want.' };
 
   return (
     <div
@@ -291,6 +314,62 @@ export default function TasteOnboardingModal() {
               />
             ))}
           </div>
+
+          {/* Search bar + Selected chips on Steps 2 & 3 */}
+          {(step === 2 || step === 3) && (
+            <div className="mt-4 space-y-2.5">
+              <div className="relative flex items-center">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  className="pointer-events-none absolute left-3.5 h-4 w-4 text-zinc-400"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path strokeLinecap="round" d="m20 20-3.5-3.5" />
+                </svg>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={step === 2 ? 'Search any movie you want...' : 'Search any TV show you want...'}
+                  className="w-full rounded-xl border border-white/15 bg-black/50 py-2.5 pl-10 pr-10 text-sm text-white placeholder-zinc-500 outline-none transition focus:border-white/50"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 flex h-6 w-6 items-center justify-center rounded-full text-xs text-zinc-400 hover:bg-white/10 hover:text-white"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+
+              {currentSelection.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {currentSelection.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() =>
+                        step === 2
+                          ? setSelectedMovies((prev) => prev.filter((m) => m.id !== item.id))
+                          : setSelectedTv((prev) => prev.filter((t) => t.id !== item.id))
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/20"
+                    >
+                      <span className="max-w-[140px] truncate">{item.title}</span>
+                      <span className="text-zinc-400">×</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Body */}
@@ -304,9 +383,14 @@ export default function TasteOnboardingModal() {
                     key={genre.id}
                     type="button"
                     onClick={() =>
-                      setSelectedGenres((prev) =>
-                        toggleFixedSelection(prev, genre.id, REQUIRED_COUNT, 'categories')
-                      )
+                      setSelectedGenres((prev) => {
+                        if (prev.includes(genre.id)) return prev.filter((id) => id !== genre.id);
+                        if (prev.length >= REQUIRED_COUNT) {
+                          toast(`You already selected ${REQUIRED_COUNT} categories. Unselect one to swap.`);
+                          return prev;
+                        }
+                        return [...prev, genre.id];
+                      })
                     }
                     className={`flex items-center justify-between rounded-xl border px-4 py-3.5 text-left transition-all focus:outline-none ${
                       selected
@@ -314,10 +398,7 @@ export default function TasteOnboardingModal() {
                         : 'border-white/12 bg-white/[0.04] text-zinc-200 hover:border-white/35 hover:bg-white/[0.08]'
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
-                      <span className="text-base" aria-hidden="true">{genre.icon}</span>
-                      <span className="text-sm font-bold">{genre.name}</span>
-                    </span>
+                    <span className="text-sm font-bold">{genre.name}</span>
                     <span className={`text-xs font-black ${selected ? 'text-black' : 'text-zinc-500'}`}>
                       {selected ? '✓' : '+'}
                     </span>
@@ -330,11 +411,11 @@ export default function TasteOnboardingModal() {
           {step === 2 && (
             <MediaSelectionGrid
               items={movieOptions}
-              selectedIds={selectedMovies}
+              selectedItems={selectedMovies}
               loading={loadingOptions}
-              onToggle={(id) =>
+              onToggle={(item) =>
                 setSelectedMovies((prev) =>
-                  toggleFixedSelection(prev, id, REQUIRED_COUNT, 'movies')
+                  togglePickedItem(prev, item, REQUIRED_COUNT, 'movies')
                 )
               }
             />
@@ -343,11 +424,11 @@ export default function TasteOnboardingModal() {
           {step === 3 && (
             <MediaSelectionGrid
               items={tvOptions}
-              selectedIds={selectedTv}
+              selectedItems={selectedTv}
               loading={loadingOptions}
-              onToggle={(id) =>
+              onToggle={(item) =>
                 setSelectedTv((prev) =>
-                  toggleFixedSelection(prev, id, REQUIRED_COUNT, 'TV shows')
+                  togglePickedItem(prev, item, REQUIRED_COUNT, 'TV shows')
                 )
               }
             />
@@ -375,7 +456,7 @@ export default function TasteOnboardingModal() {
             onClick={handleNext}
             className="rounded-full bg-white px-6 py-2.5 text-sm font-black text-black transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {saving ? 'Saving...' : step === 3 ? 'Finish & Personalize ✓' : 'Next →'}
+            {saving ? 'Saving...' : step === 3 ? 'Finish & Personalize' : 'Next →'}
           </button>
         </div>
       </div>

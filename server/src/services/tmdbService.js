@@ -204,6 +204,15 @@ export async function searchMovies(query, page = 1, options = {}) {
   return fetchTmdb('/search/movie', { query: query.trim(), page, include_adult: 'false', language }, { cacheKey: key, ttl: 120 });
 }
 
+export async function searchTv(query, page = 1, options = {}) {
+  if (!query || !query.trim()) {
+    return { page: 1, results: [], total_pages: 0, total_results: 0 };
+  }
+  const language = options.language || 'en-US';
+  const key = `search:tv:${query.toLowerCase()}:${page}:${language}`;
+  return fetchTmdb('/search/tv', { query: query.trim(), page, include_adult: 'false', language }, { cacheKey: key, ttl: 120 });
+}
+
 export async function searchMulti(query, page = 1, options = {}) {
   if (!query || !query.trim()) {
     return { page: 1, results: [], total_pages: 0, total_results: 0 };
