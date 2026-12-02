@@ -246,6 +246,7 @@ export async function initSchema() {
       party_id INTEGER NOT NULL,
       user_id INTEGER NOT NULL,
       role TEXT NOT NULL DEFAULT 'guest',
+      status TEXT NOT NULL DEFAULT 'active',
       joined_at TEXT NOT NULL DEFAULT (datetime('now')),
       last_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (party_id) REFERENCES watch_parties(id) ON DELETE CASCADE,
@@ -302,6 +303,16 @@ async function migrateUsersOAuthColumns() {
       } catch (e) {
         console.warn(`users.${col} migration skipped:`, e.message);
       }
+    }
+  }
+
+  const wpmCols = await db.prepare('PRAGMA table_info(watch_party_members)').all();
+  const wpmNames = new Set(wpmCols.map((c) => c.name));
+  if (!wpmNames.has('status')) {
+    try {
+      await db.exec("ALTER TABLE watch_party_members ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
+    } catch (e) {
+      console.warn('watch_party_members.status migration skipped:', e.message);
     }
   }
 }

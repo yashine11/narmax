@@ -24,10 +24,30 @@ async function generateUniqueRoomCode() {
   return `${generateRoomCode(4)}${Date.now().toString(36).slice(-2).toUpperCase()}`;
 }
 
+async function pruneStaleGuests(partyId = null) {
+  if (partyId) {
+    await db
+      .prepare(
+        `DELETE FROM watch_party_members
+         WHERE party_id = ? AND role = 'guest' AND status = 'active'
+           AND last_seen_at < datetime('now', '-25 seconds')`
+      )
+      .run(partyId);
+    return;
+  }
+  await db
+    .prepare(
+      `DELETE FROM watch_party_members
+       WHERE role = 'guest' AND status = 'active'
+         AND last_seen_at < datetime('now', '-25 seconds')`
+    )
+    .run();
+}
+
 async function getPartyMembers(partyId) {
   return await db
     .prepare(
-      `SELECT wpm.user_id, wpm.role, wpm.joined_at, wpm.last_seen_at,
+      `SELECT wpm.user_id, wpm.role, wpm.status, wpm.joined_at, wpm.last_seen_at,
               u.username, u.avatar, u.role as user_role
        FROM watch_party_members wpm
        JOIN users u ON u.id = wpm.user_id
@@ -80,6 +100,7 @@ function formatRoom(row, memberCount = undefined) {
 
 export async function listPublicRooms(_req, res) {
   try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     await db
       .prepare(
         `UPDATE watch_parties
@@ -87,11 +108,12 @@ export async function listPublicRooms(_req, res) {
          WHERE is_active = 1 AND playback_updated_at < datetime('now', '-12 hours')`
       )
       .run();
+    await pruneStaleGuests();
 
     const openRows = await db
       .prepare(
         `SELECT wp.*, u.username as host_username, u.avatar as host_avatar,
-                (SELECT COUNT(*) FROM watch_party_members m2 WHERE m2.party_id = wp.id) as member_count
+                (SELECT COUNT(*) FROM watch_party_members m2 WHERE m2.party_id = wp.id AND m2.status = 'active') as member_count
          FROM watch_parties wp
          JOIN users u ON u.id = wp.host_id
          WHERE wp.is_active = 1 AND wp.is_open = 1
@@ -112,6 +134,7 @@ export async function listPublicRooms(_req, res) {
 
 export async function listRooms(req, res) {
   try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     // Auto-expire parties inactive for > 12 hours
     await db
       .prepare(
@@ -120,13 +143,14 @@ export async function listRooms(req, res) {
          WHERE is_active = 1 AND playback_updated_at < datetime('now', '-12 hours')`
       )
       .run();
+    await pruneStaleGuests();
 
     const userId = req.user.id;
 
     const myRows = await db
       .prepare(
         `SELECT wp.*, u.username as host_username, u.avatar as host_avatar,
-                (SELECT COUNT(*) FROM watch_party_members m2 WHERE m2.party_id = wp.id) as member_count
+                (SELECT COUNT(*) FROM watch_party_members m2 WHERE m2.party_id = wp.id AND m2.status = 'active') as member_count
          FROM watch_parties wp
          JOIN users u ON u.id = wp.host_id
          JOIN watch_party_members wpm ON wpm.party_id = wp.id AND wpm.user_id = ?
@@ -139,7 +163,7 @@ export async function listRooms(req, res) {
     const openRows = await db
       .prepare(
         `SELECT wp.*, u.username as host_username, u.avatar as host_avatar,
-                (SELECT COUNT(*) FROM watch_party_members m2 WHERE m2.party_id = wp.id) as member_count
+                (SELECT COUNT(*) FROM watch_party_members m2 WHERE m2.party_id = wp.id AND m2.status = 'active') as member_count
          FROM watch_parties wp
          JOIN users u ON u.id = wp.host_id
          WHERE wp.is_active = 1 AND wp.is_open = 1
@@ -244,7 +268,7 @@ export async function createRoom(req, res) {
     const partyId = Number(info.lastInsertRowid);
 
     await db
-      .prepare(`INSERT INTO watch_party_members (party_id, user_id, role) VALUES (?, ?, 'host')`)
+      .prepare(`INSERT INTO watch_party_members (party_id, user_id, role, status) VALUES (?, ?, 'host', 'active')`)
       .run(partyId, hostId);
 
     const hostUser = await db.prepare('SELECT id, username, avatar FROM users WHERE id = ?').get(hostId);
@@ -264,7 +288,7 @@ export async function createRoom(req, res) {
       const targetUser = await db.prepare('SELECT id FROM users WHERE id = ?').get(guestId);
       if (!targetUser) continue;
       await db
-        .prepare(`INSERT OR IGNORE INTO watch_party_members (party_id, user_id, role) VALUES (?, ?, 'guest')`)
+        .prepare(`INSERT OR IGNORE INTO watch_party_members (party_id, user_id, role, status) VALUES (?, ?, 'guest', 'invited')`)
         .run(partyId, guestId);
       await createNotification(
         guestId,
@@ -301,6 +325,7 @@ export async function createRoom(req, res) {
 
 export async function getRoomState(req, res) {
   try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     const code = String(req.params.code || '').trim().toUpperCase();
     if (!code) return res.status(400).json({ message: 'Room code required' });
 
@@ -316,6 +341,8 @@ export async function getRoomState(req, res) {
     if (!party || !party.is_active) {
       return res.status(404).json({ message: 'Watch Together room has ended or does not exist.' });
     }
+
+    await pruneStaleGuests(party.id);
 
     const userId = req.user.id;
     let members = await getPartyMembers(party.id);
@@ -333,19 +360,21 @@ export async function getRoomState(req, res) {
         });
       }
       await db
-        .prepare(`INSERT OR IGNORE INTO watch_party_members (party_id, user_id, role) VALUES (?, ?, 'guest')`)
+        .prepare(`INSERT OR IGNORE INTO watch_party_members (party_id, user_id, role, status) VALUES (?, ?, 'guest', 'active')`)
         .run(party.id, userId);
       members = await getPartyMembers(party.id);
     } else {
       await db
-        .prepare(`UPDATE watch_party_members SET last_seen_at = datetime('now') WHERE party_id = ? AND user_id = ?`)
+        .prepare(`UPDATE watch_party_members SET status = 'active', last_seen_at = datetime('now') WHERE party_id = ? AND user_id = ?`)
         .run(party.id, userId);
+      members = await getPartyMembers(party.id);
     }
 
+    const activeCount = members.filter((m) => m.status === 'active').length;
     const messages = await getPartyMessages(party.id);
 
     return res.json({
-      room: formatRoom(party, members.length),
+      room: formatRoom(party, activeCount),
       members,
       messages,
       isHost: party.host_id === userId,
@@ -385,7 +414,7 @@ export async function inviteUser(req, res) {
     }
 
     await db
-      .prepare(`INSERT INTO watch_party_members (party_id, user_id, role) VALUES (?, ?, 'guest')`)
+      .prepare(`INSERT INTO watch_party_members (party_id, user_id, role, status) VALUES (?, ?, 'guest', 'invited')`)
       .run(party.id, targetUserId);
 
     const hostUser = await db.prepare('SELECT username, avatar FROM users WHERE id = ?').get(req.user.id);

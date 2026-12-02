@@ -298,11 +298,23 @@ export default function WatchPartyPanel({
   const [userQuery, setUserQuery] = useState('');
   const [userResults, setUserResults] = useState([]);
   const chatEndRef = useRef(null);
+  const leavingRef = useRef(false);
+  const pollTimerRef = useRef(null);
+  const isHostRef = useRef(false);
+
+  useEffect(() => {
+    leavingRef.current = false;
+  }, [partyCode]);
+
+  useEffect(() => {
+    isHostRef.current = isHost;
+  }, [isHost]);
 
   const fetchState = useCallback(async () => {
-    if (!partyCode || !user) return;
+    if (!partyCode || !user || leavingRef.current) return;
     try {
       const { data } = await api.get(`/api/watch-party/${partyCode}`);
+      if (leavingRef.current) return;
       setRoom(data.room);
       setMembers(data.members || []);
       setMessages(data.messages || []);
@@ -310,6 +322,7 @@ export default function WatchPartyPanel({
       setErrorMsg('');
       onRoomUpdate?.(data.room, Boolean(data.isHost));
     } catch (err) {
+      if (leavingRef.current) return;
       const status = err.response?.status;
       const msg = err.response?.data?.message || 'Watch Together unavailable';
       setErrorMsg(msg);
@@ -322,11 +335,46 @@ export default function WatchPartyPanel({
   useEffect(() => {
     if (!partyCode || !user) return undefined;
     fetchState();
-    const interval = window.setInterval(() => {
-      if (!document.hidden) fetchState();
+    pollTimerRef.current = window.setInterval(() => {
+      if (!document.hidden && !leavingRef.current) fetchState();
     }, 2500);
-    return () => window.clearInterval(interval);
+    return () => {
+      if (pollTimerRef.current) {
+        window.clearInterval(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
+    };
   }, [partyCode, user, fetchState]);
+
+  // Auto-remove guest from room if they close tab or press browser Back without clicking Leave
+  useEffect(() => {
+    if (!partyCode || !user) return undefined;
+
+    const sendKeepaliveLeave = () => {
+      if (leavingRef.current || isHostRef.current) return;
+      leavingRef.current = true;
+      try {
+        const token = localStorage.getItem('narmax_token');
+        if (!token) return;
+        const baseUrl = import.meta.env.VITE_API_URL || '';
+        fetch(`${baseUrl}/api/watch-party/${partyCode}/remove-member`, {
+          method: 'POST',
+          keepalive: true,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ userId: user.id }),
+        }).catch(() => {});
+      } catch {}
+    };
+
+    window.addEventListener('pagehide', sendKeepaliveLeave);
+    return () => {
+      window.removeEventListener('pagehide', sendKeepaliveLeave);
+      sendKeepaliveLeave();
+    };
+  }, [partyCode, user]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -430,26 +478,47 @@ export default function WatchPartyPanel({
   };
 
   const handleRemoveMember = async (targetUserId) => {
+    const isSelf = targetUserId === user?.id;
+    if (isSelf) {
+      leavingRef.current = true;
+      if (pollTimerRef.current) {
+        window.clearInterval(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
+    }
     try {
       const { data } = await api.post(`/api/watch-party/${partyCode}/remove-member`, {
         userId: targetUserId,
       });
-      setMembers(data.members || []);
-      if (targetUserId === user?.id) {
+      if (!isSelf) {
+        setMembers(data.members || []);
+      } else {
+        window.dispatchEvent(new Event('narmax:watch-party-updated'));
         onLeaveParty?.();
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not remove member');
+      if (isSelf) {
+        window.dispatchEvent(new Event('narmax:watch-party-updated'));
+        onLeaveParty?.();
+      } else {
+        toast.error(err.response?.data?.message || 'Could not remove member');
+      }
     }
   };
 
   const handleEndParty = async () => {
+    leavingRef.current = true;
+    if (pollTimerRef.current) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
     try {
       await api.delete(`/api/watch-party/${partyCode}`);
       window.dispatchEvent(new Event('narmax:watch-party-updated'));
       toast.success('Watch Together ended');
       onRoomEnded?.();
     } catch (err) {
+      leavingRef.current = false;
       toast.error(err.response?.data?.message || 'Failed to end room');
     }
   };

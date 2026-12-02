@@ -122,7 +122,7 @@ export default function Home() {
   useEffect(() => {
     const loadPublicParties = () => {
       api
-        .get('/api/watch-party/public')
+        .get('/api/watch-party/public', { params: { _t: Date.now() } })
         .then((res) => setPublicParties(res.data?.rooms || []))
         .catch(() => {});
     };
