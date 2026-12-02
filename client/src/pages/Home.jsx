@@ -182,7 +182,7 @@ export default function Home() {
       </Helmet>
       <HeroCarousel />
       <div className="relative z-10 space-y-4 pt-8 pb-20 sm:pt-12">
-        <NewYear2027Banner />
+        <NewYear2027Banner movies={[...(data.trending || []), ...(data.popular || [])]} />
 
         {hasContinueWatching && <ContinueWatchingRow items={continueWatching} />}
 
