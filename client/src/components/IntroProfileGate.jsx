@@ -1,13 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import Logo, { SnowyBrandText } from './Logo.jsx';
+import { readFastCache } from '../lib/fastCache.js';
+import Logo from './Logo.jsx';
 import AdminAvatar from './AdminAvatar.jsx';
 
 const ENTERED_KEY = 'narmax:profile_entered';
 const SKIP_INTRO_KEY = 'narmax:skip_intro_once';
 
 const BYPASS_PREFIXES = ['/login', '/register', '/auth/callback', '/watch', '/anime/watch', '/manga/read', '/kids'];
+const MOSAIC_SLOTS = 24;
+
+const FALLBACK_MOSAIC_POSTERS = [
+  'https://image.tmdb.org/t/p/w342/bSqt9rhDZx1Q7UZ86dBPKdNomp2.jpg',
+  'https://image.tmdb.org/t/p/w342/yn5ihODtZ7ofn8pDYfxCmxh8AXI.jpg',
+  'https://image.tmdb.org/t/p/w342/stAu0oF6dY3g5hqG5u2A0qP8y9I.jpg',
+  'https://image.tmdb.org/t/p/w342/onTSipZ8R3bliBdKfPtsDuHTdlL.jpg',
+  'https://image.tmdb.org/t/p/w342/qJ2tW6WMUDux911r6m7haRef0WH.jpg',
+  'https://image.tmdb.org/t/p/w342/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg',
+  'https://image.tmdb.org/t/p/w342/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',
+  'https://image.tmdb.org/t/p/w342/vpnVM9B6NMmQpWeZvzLvDESb2QY.jpg',
+];
 
 function getStorageFlag(key) {
   try {
@@ -26,11 +39,77 @@ function setStorageFlag(key, value) {
   }
 }
 
+function getCachedPosters() {
+  const cached = readFastCache('narmax:cache:home', 24 * 60 * 60 * 1000);
+  const pool = cached ? [...(cached.trending || []), ...(cached.popular || []), ...(cached.topRated || [])] : [];
+  const urls = [];
+  const seen = new Set();
+  for (const item of pool) {
+    if (item?.poster_path && !seen.has(item.poster_path)) {
+      seen.add(item.poster_path);
+      urls.push(item.poster_path);
+    }
+    if (urls.length >= MOSAIC_SLOTS) break;
+  }
+  return urls.length >= 6 ? urls : [...urls, ...FALLBACK_MOSAIC_POSTERS];
+}
+
+function PosterMosaicBackdrop({ dimmed = false }) {
+  const posters = useMemo(() => getCachedPosters(), []);
+
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#060812]" aria-hidden="true">
+      {/* Diagonal Tilted Poster Grid (MBC / Shahid Backdrop) */}
+      <div className="animate-mosaic-drift absolute -inset-24 grid grid-cols-4 sm:grid-cols-6 gap-2.5 sm:gap-3.5 opacity-45">
+        {Array.from({ length: MOSAIC_SLOTS }).map((_, idx) => {
+          const src = posters.length ? posters[idx % posters.length] : null;
+          return (
+            <div
+              key={idx}
+              className="aspect-[2/3] overflow-hidden rounded-lg border border-white/[0.06] bg-gradient-to-br from-white/[0.06] to-white/[0.015]"
+            >
+              {src && (
+                <img
+                  src={src}
+                  alt=""
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                  className="h-full w-full object-cover opacity-80 saturate-50"
+                  loading="eager"
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Deep plum -> midnight -> dark teal wash like MBC/Shahid splash */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: dimmed
+            ? 'linear-gradient(115deg, rgba(46, 10, 52, 0.88) 0%, rgba(7, 11, 24, 0.94) 50%, rgba(6, 44, 56, 0.88) 100%)'
+            : 'linear-gradient(115deg, rgba(66, 12, 72, 0.78) 0%, rgba(8, 13, 30, 0.84) 50%, rgba(6, 56, 68, 0.78) 100%)',
+        }}
+      />
+
+      {/* Soft center vignette for sharp white logo contrast */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: 'radial-gradient(circle at 50% 50%, rgba(4, 7, 16, 0.55) 0%, rgba(3, 5, 12, 0.25) 55%, rgba(2, 4, 10, 0.7) 100%)',
+        }}
+      />
+    </div>
+  );
+}
+
 function ProfileAvatarTile({ user, failed, onError }) {
   if (user?.role === 'admin') {
     return (
       <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sky-950 via-zinc-900 to-black">
-        <AdminAvatar className="h-16 w-16 sm:h-20 sm:w-20" />
+        <AdminAvatar className="h-10 w-10 sm:h-12 sm:w-12" />
       </div>
     );
   }
@@ -49,7 +128,7 @@ function ProfileAvatarTile({ user, failed, onError }) {
   const initial = String(user?.username || 'U').trim().charAt(0).toUpperCase() || 'U';
   return (
     <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-800 via-zinc-900 to-black">
-      <span className="text-4xl sm:text-5xl font-black text-white drop-shadow">{initial}</span>
+      <span className="text-2xl sm:text-3xl font-black text-white">{initial}</span>
     </div>
   );
 }
@@ -88,23 +167,23 @@ export default function IntroProfileGate() {
     }
   }, [pathname, isBypassedRoute, stage]);
 
-  // Minimum duration for the Shahid-inspired loading animation (~2.15s)
+  // Snappy MBC/Shahid splash duration (~2.0s)
   useEffect(() => {
     if (stage !== 'loading') return undefined;
     const timer = window.setTimeout(() => {
       setMinDelayDone(true);
-    }, 2150);
+    }, 2000);
     return () => window.clearTimeout(timer);
   }, [stage]);
 
-  // Transition smoothly from loading screen to profile selection once both timer & auth settle
+  // Transition smoothly into profiles once timer and auth finish
   useEffect(() => {
     if (stage !== 'loading' || !minDelayDone || authLoading) return undefined;
     setExitingLoader(true);
     const fadeTimer = window.setTimeout(() => {
       setStage('profiles');
       setExitingLoader(false);
-    }, 340);
+    }, 300);
     return () => window.clearTimeout(fadeTimer);
   }, [stage, minDelayDone, authLoading]);
 
@@ -120,7 +199,7 @@ export default function IntroProfileGate() {
       if (targetPath && pathname !== targetPath) {
         navigate(targetPath);
       }
-    }, 240);
+    }, 220);
   };
 
   const handleSkipIntro = () => {
@@ -130,7 +209,7 @@ export default function IntroProfileGate() {
     window.setTimeout(() => {
       setStage('profiles');
       setExitingLoader(false);
-    }, 220);
+    }, 200);
   };
 
   const handleGoToLogin = () => {
@@ -141,81 +220,45 @@ export default function IntroProfileGate() {
   if (stage === 'loading') {
     return (
       <div
-        className={`fixed inset-0 z-[120] flex flex-col items-center justify-center overflow-hidden bg-[#03050a] px-6 transition-all duration-300 ${
-          exitingLoader ? 'opacity-0 scale-[1.03]' : 'opacity-100 scale-100'
+        className={`fixed inset-0 z-[120] flex flex-col items-center justify-center overflow-hidden px-6 transition-all duration-300 ${
+          exitingLoader ? 'opacity-0 scale-[1.02]' : 'opacity-100 scale-100'
         }`}
         role="status"
         aria-label="Loading NARMAX"
       >
-        {/* Shahid-inspired ambient soft emerald/sky/gold radial shimmer */}
-        <div
-          className="pointer-events-none absolute inset-0 animate-shahid-aura"
-          style={{
-            background:
-              'radial-gradient(circle at 50% 42%, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.08) 28%, rgba(224, 182, 83, 0.04) 48%, rgba(3, 5, 10, 0) 72%)',
-          }}
-        />
+        <PosterMosaicBackdrop />
 
-        {/* Center animated emblem + sweeping spectrum orbit */}
-        <div className="relative flex flex-col items-center">
-          <div className="relative flex h-32 w-32 sm:h-40 sm:w-40 items-center justify-center">
+        {/* MBC / Shahid inspired crisp white lockup + 3 spectrum dots & white bar */}
+        <div className="relative z-10 flex items-center gap-3 sm:gap-4 animate-mbc-lockup">
+          <Logo className="h-11 w-11 sm:h-14 sm:w-14 rounded-xl shadow-[0_10px_35px_rgba(0,0,0,0.6)]" />
+
+          <span className="text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.65)]">
+            NARMAX
+          </span>
+
+          {/* 3 animated colored dots + L-tick white underline bar like MBC */}
+          <div className="flex flex-col items-start pt-1">
+            <div className="flex items-center gap-1.5 sm:gap-2 px-0.5">
+              <span className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 rounded-full bg-[#22c55e] animate-mbc-dot-1" />
+              <span className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 rounded-full bg-[#06b6d4] animate-mbc-dot-2" />
+              <span className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 rounded-full bg-[#0ea5e9] animate-mbc-dot-3" />
+            </div>
             <svg
-              viewBox="0 0 160 160"
-              className="pointer-events-none absolute inset-0 h-full w-full animate-shahid-orbit"
+              viewBox="0 0 64 12"
+              className="mt-1.5 h-2.5 w-11 sm:h-3 sm:w-14 text-white animate-mbc-bar drop-shadow"
+              fill="currentColor"
               aria-hidden="true"
             >
-              <defs>
-                <linearGradient id="shahidRing" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.9" />
-                  <stop offset="50%" stopColor="#38bdf8" stopOpacity="0.85" />
-                  <stop offset="100%" stopColor="#e0b653" stopOpacity="0.9" />
-                </linearGradient>
-              </defs>
-              <circle
-                cx="80"
-                cy="80"
-                r="72"
-                fill="none"
-                stroke="url(#shahidRing)"
-                strokeWidth="2.2"
-                strokeDasharray="125 90 48 90"
-                strokeLinecap="round"
-              />
+              <path d="M0 0 H64 V11 H56 V6 H0 Z" />
             </svg>
-
-            <div className="relative overflow-hidden rounded-3xl p-2 animate-shahid-emblem">
-              <Logo className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl shadow-[0_18px_50px_rgba(0,0,0,0.85)]" />
-              <div
-                className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent animate-shahid-glint"
-                aria-hidden="true"
-              />
-            </div>
           </div>
-
-          <div className="mt-6 animate-shahid-word">
-            <SnowyBrandText className="text-3xl sm:text-4xl" />
-          </div>
-
-          {/* Shahid-style sleek multi-tone spectrum progress ribbon */}
-          <div className="mt-6 h-[3px] w-48 sm:w-60 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full w-full rounded-full animate-shahid-ribbon"
-              style={{
-                background: 'linear-gradient(90deg, #10b981 0%, #38bdf8 45%, #e0b653 78%, #e50914 100%)',
-              }}
-            />
-          </div>
-
-          <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.34em] text-zinc-400">
-            Cinema • Series • Anime
-          </p>
         </div>
 
         {!authLoading && (
           <button
             type="button"
             onClick={handleSkipIntro}
-            className="absolute bottom-6 right-6 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-white/35 hover:bg-white/10 hover:text-white"
+            className="absolute bottom-6 right-6 z-10 rounded-full border border-white/15 bg-black/35 px-3.5 py-1 text-xs font-semibold text-zinc-300 backdrop-blur-md transition hover:border-white/40 hover:text-white"
           >
             Skip →
           </button>
@@ -226,92 +269,78 @@ export default function IntroProfileGate() {
 
   if (authLoading) {
     return (
-      <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#03050a]">
-        <Logo className="h-14 w-14 animate-pulse rounded-2xl" />
+      <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#060812]">
+        <PosterMosaicBackdrop dimmed />
+        <Logo className="relative z-10 h-12 w-12 animate-pulse rounded-xl" />
       </div>
     );
   }
 
   return (
     <div
-      className={`fixed inset-0 z-[120] flex flex-col items-center justify-center overflow-y-auto bg-[#04070e]/95 px-4 py-10 backdrop-blur-2xl transition-all duration-200 ${
+      className={`fixed inset-0 z-[120] flex flex-col items-center justify-center overflow-y-auto px-4 py-8 transition-all duration-200 ${
         exitingGate ? 'opacity-0 scale-[1.02]' : 'opacity-100 scale-100'
       }`}
     >
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 70% 45% at 50% 0%, rgba(186, 230, 253, 0.08) 0%, transparent 70%)',
-        }}
-      />
+      <PosterMosaicBackdrop dimmed />
 
-      <div className="relative z-10 flex w-full max-w-2xl flex-col items-center text-center animate-rise-fade">
-        <div className="mb-8 flex items-center gap-3">
-          <Logo className="h-9 w-9 rounded-xl shadow-lg" />
-          <SnowyBrandText className="text-2xl" />
+      <div className="relative z-10 flex w-full max-w-md flex-col items-center text-center animate-rise-fade">
+        <div className="mb-5 flex items-center gap-2">
+          <Logo className="h-7 w-7 rounded-lg" />
+          <span className="text-lg font-black tracking-wide text-white">NARMAX</span>
         </div>
 
-        <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
+        <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
           Who&apos;s watching?
         </h1>
-        <p className="mt-2 text-sm text-zinc-400">
-          {user ? 'Choose a profile to enter NARMAX' : 'Continue as Guest or sign in to your account'}
-        </p>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-6 sm:gap-10">
+        <div className="mt-7 flex items-start justify-center gap-6 sm:gap-9">
           {user ? (
             <>
               {/* Account Owner Profile */}
               <button
                 type="button"
                 onClick={() => completeEntry()}
-                className="group flex flex-col items-center gap-3 focus:outline-none"
+                className="group flex flex-col items-center gap-2.5 focus:outline-none"
               >
-                <div className="snowy-card h-36 w-36 sm:h-44 sm:w-44 overflow-hidden rounded-2xl border-2 border-white/20 bg-zinc-900 shadow-2xl transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-white group-hover:shadow-[0_20px_50px_rgba(255,255,255,0.12)] group-focus-visible:border-white">
+                <div className="h-20 w-20 sm:h-24 sm:w-24 overflow-hidden rounded-2xl border border-white/25 bg-zinc-900 shadow-lg transition-all duration-200 group-hover:scale-105 group-hover:border-white group-focus-visible:border-white">
                   <ProfileAvatarTile
                     user={user}
                     failed={avatarFailed}
                     onError={() => setAvatarFailed(true)}
                   />
                 </div>
-                <div className="text-center">
-                  <p className="max-w-[160px] truncate text-base sm:text-lg font-bold text-zinc-200 transition group-hover:text-white">
-                    {user.username || 'Profile'}
-                  </p>
-                  <p className="text-xs text-zinc-500">Your Profile</p>
-                </div>
+                <span className="max-w-[100px] truncate text-xs sm:text-sm font-semibold text-zinc-300 transition group-hover:text-white">
+                  {user.username || 'Profile'}
+                </span>
               </button>
 
               {/* Kids Profile */}
               <button
                 type="button"
                 onClick={() => completeEntry('/kids')}
-                className="group flex flex-col items-center gap-3 focus:outline-none"
+                className="group flex flex-col items-center gap-2.5 focus:outline-none"
               >
-                <div className="snowy-card flex h-36 w-36 sm:h-44 sm:w-44 flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-sky-300/35 bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 shadow-2xl transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-white group-hover:shadow-[0_20px_50px_rgba(56,189,248,0.28)] group-focus-visible:border-white">
-                  <svg viewBox="0 0 64 64" className="h-14 w-14 sm:h-16 sm:w-16 text-white drop-shadow" fill="none" aria-hidden="true">
+                <div className="flex h-20 w-20 sm:h-24 sm:w-24 flex-col items-center justify-center overflow-hidden rounded-2xl border border-sky-300/35 bg-gradient-to-br from-sky-500 to-indigo-700 shadow-lg transition-all duration-200 group-hover:scale-105 group-hover:border-white group-focus-visible:border-white">
+                  <svg viewBox="0 0 48 48" className="h-8 w-8 sm:h-9 sm:w-9 text-white" fill="none" aria-hidden="true">
                     <path
-                      d="M32 6l4.6 9.6L47 17.2l-7.5 7.4 1.8 10.4L32 30l-9.3 5 1.8-10.4L17 17.2l10.4-1.6L32 6z"
+                      d="M24 5l3.5 7.2 7.8 1.2-5.6 5.5 1.3 7.8L24 23l-7 3.7 1.3-7.8-5.6-5.5 7.8-1.2L24 5z"
                       fill="#FDE047"
                     />
                     <path
-                      d="M19 42c3.2 4.8 8 7.5 13 7.5s9.8-2.7 13-7.5"
+                      d="M15 32c2.5 3.6 6 5.5 9 5.5s6.5-1.9 9-5.5"
                       stroke="currentColor"
-                      strokeWidth="4.2"
+                      strokeWidth="3.4"
                       strokeLinecap="round"
                     />
                   </svg>
-                  <span className="mt-1 rounded-full bg-white/20 px-3 py-0.5 text-xs font-black uppercase tracking-[0.22em] text-white backdrop-blur-sm">
+                  <span className="mt-0.5 text-[10px] font-black uppercase tracking-[0.2em] text-white/95">
                     KIDS
                   </span>
                 </div>
-                <div className="text-center">
-                  <p className="text-base sm:text-lg font-bold text-zinc-200 transition group-hover:text-white">
-                    Kids
-                  </p>
-                  <p className="text-xs text-zinc-500">Family-safe zone</p>
-                </div>
+                <span className="text-xs sm:text-sm font-semibold text-zinc-300 transition group-hover:text-white">
+                  Kids
+                </span>
               </button>
             </>
           ) : (
@@ -320,40 +349,32 @@ export default function IntroProfileGate() {
               <button
                 type="button"
                 onClick={() => completeEntry()}
-                className="group flex flex-col items-center gap-3 focus:outline-none"
+                className="group flex flex-col items-center gap-2.5 focus:outline-none"
               >
-                <div className="snowy-card flex h-36 w-36 sm:h-44 sm:w-44 items-center justify-center overflow-hidden rounded-2xl border-2 border-white/20 bg-gradient-to-br from-slate-700 via-zinc-800 to-zinc-950 shadow-2xl transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-white group-hover:shadow-[0_20px_50px_rgba(255,255,255,0.12)] group-focus-visible:border-white">
-                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-16 w-16 sm:h-20 sm:w-20 text-zinc-200 transition-transform duration-300 group-hover:scale-105" aria-hidden="true">
+                <div className="flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center overflow-hidden rounded-2xl border border-white/25 bg-gradient-to-br from-slate-700 to-zinc-900 shadow-lg transition-all duration-200 group-hover:scale-105 group-hover:border-white group-focus-visible:border-white">
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-9 w-9 sm:h-10 sm:w-10 text-zinc-200" aria-hidden="true">
                     <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.418 0-8 2.462-8 5.5 0 .828.672 1.5 1.5 1.5h13c.828 0 1.5-.672 1.5-1.5 0-3.038-3.582-5.5-8-5.5Z" />
                   </svg>
                 </div>
-                <div className="text-center">
-                  <p className="text-base sm:text-lg font-bold text-zinc-200 transition group-hover:text-white">
-                    Guest
-                  </p>
-                  <p className="text-xs text-zinc-500">Browse as guest</p>
-                </div>
+                <span className="text-xs sm:text-sm font-semibold text-zinc-300 transition group-hover:text-white">
+                  Guest
+                </span>
               </button>
 
-              {/* Log In Action Card */}
+              {/* Log In */}
               <button
                 type="button"
                 onClick={handleGoToLogin}
-                className="group flex flex-col items-center gap-3 focus:outline-none"
+                className="group flex flex-col items-center gap-2.5 focus:outline-none"
               >
-                <div className="snowy-card flex h-36 w-36 sm:h-44 sm:w-44 items-center justify-center overflow-hidden rounded-2xl border-2 border-red-500/35 bg-gradient-to-br from-[#2a090e] via-zinc-900 to-black shadow-2xl transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-[#e50914] group-hover:shadow-[0_20px_50px_rgba(229,9,20,0.25)] group-focus-visible:border-[#e50914]">
-                  <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-transform duration-300 group-hover:scale-105 group-hover:bg-[#e50914]">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-8 w-8 sm:h-9 sm:w-9" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
-                    </svg>
-                  </div>
+                <div className="flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center overflow-hidden rounded-2xl border border-white/25 bg-gradient-to-br from-[#2b0910] to-zinc-950 shadow-lg transition-all duration-200 group-hover:scale-105 group-hover:border-[#e50914] group-focus-visible:border-[#e50914]">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-8 w-8 sm:h-9 sm:w-9 text-white" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+                  </svg>
                 </div>
-                <div className="text-center">
-                  <p className="text-base sm:text-lg font-bold text-zinc-200 transition group-hover:text-white">
-                    Log In
-                  </p>
-                  <p className="text-xs text-zinc-500">Sign in to account</p>
-                </div>
+                <span className="text-xs sm:text-sm font-semibold text-zinc-300 transition group-hover:text-white">
+                  Log In
+                </span>
               </button>
             </>
           )}
