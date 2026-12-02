@@ -691,6 +691,88 @@ html, body {
   animation: mosaicDrift 14s ease-in-out infinite alternate;
 }
 
+/* =========================
+   SAMSUNG & ANDROID TV SUPPORT
+========================= */
+/* Fallback for Smart TV Chromium < 88 without CSS aspect-ratio */
+@supports not (aspect-ratio: 2 / 3) {
+  .aspect-\[2\/3\] {
+    position: relative;
+    height: 0;
+    padding-bottom: 150%;
+  }
+  .aspect-\[2\/3\] > * {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+  .aspect-video {
+    position: relative;
+    height: 0;
+    padding-bottom: 56.25%;
+  }
+  .aspect-video > * {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+}
+
+/* Fit hero comfortably inside 960x540 & 1280x720 TV viewports */
+@media (min-width: 900px) and (max-height: 760px) {
+  .tv-hero-section {
+    height: clamp(320px, 72vh, 520px) !important;
+    min-height: 310px !important;
+  }
+}
+
+.is-tv .tv-hero-section {
+  height: clamp(320px, 72vh, 560px);
+  min-height: 310px;
+}
+
+/* High-visibility 10-foot D-Pad remote focus rings */
+.is-tv a:focus,
+.is-tv button:focus,
+.is-tv input:focus,
+.is-tv select:focus,
+.is-tv textarea:focus,
+.is-tv [tabindex]:focus {
+  outline: 3px solid #ffffff !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 6px rgba(86, 207, 225, 0.55) !important;
+}
+
+/* Disable GPU-heavy blur & continuous mosaic rotation on low-power Smart TVs */
+.is-tv .backdrop-blur-sm,
+.is-tv .backdrop-blur,
+.is-tv .backdrop-blur-md,
+.is-tv .backdrop-blur-lg,
+.is-tv .backdrop-blur-xl,
+.is-tv .backdrop-blur-2xl,
+.is-tv .cine-capsule-bar,
+.is-tv .cine-icon-circle,
+.is-tv .cine-filter-pill,
+.is-tv .glass-panel,
+.is-tv .hero-glass {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.is-tv .cine-capsule-bar,
+.is-tv .cine-filter-pill {
+  background: rgba(14, 16, 22, 0.94);
+}
+
+.is-tv .animate-mosaic-drift {
+  animation: none !important;
+  transform: rotate(-11deg) scale(1.22);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

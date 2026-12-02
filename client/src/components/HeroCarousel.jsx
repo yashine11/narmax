@@ -200,14 +200,22 @@ export default function HeroCarousel() {
 
   return (
     <section
-      className="group/hero relative min-h-[500px] w-full overflow-hidden bg-[#09090b] sm:h-[82vh] sm:min-h-[580px] 3xl:h-[85vh] 4xl:h-[88vh]"
+      className="tv-hero-section group/hero relative min-h-[500px] w-full overflow-hidden bg-[#09090b] sm:h-[82vh] sm:min-h-[580px] 3xl:h-[85vh] 4xl:h-[88vh]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
       onKeyDown={(e) => {
-        if (e.key === 'ArrowLeft') go(-1);
-        if (e.key === 'ArrowRight') go(1);
+        if (e.target === e.currentTarget || e.target?.getAttribute?.('aria-label')?.startsWith('Go to slide')) {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            go(-1);
+          }
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            go(1);
+          }
+        }
       }}
       aria-label="Featured titles"
     >

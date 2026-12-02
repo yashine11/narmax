@@ -308,8 +308,8 @@ export default function Navbar() {
           {/* Spacer */}
           <div className="flex-1" />
 
-          {/* Right: Cinejoy Floating Capsule Bar (Desktop) */}
-          <div className="hidden items-center gap-3 md:flex">
+          {/* Right: Cinejoy Floating Capsule Bar (Desktop & TV) */}
+          <div className="hidden items-center gap-2 lg:gap-3 md:flex">
             {/* Cinejoy Floating Capsule */}
             <div className="cine-capsule-bar">
               {NAV_LINKS.map((item) => (
@@ -327,7 +327,7 @@ export default function Navbar() {
               <NavLink
                 to="/kids"
                 className={({ isActive }) =>
-                  `cine-capsule-item hidden lg:flex ${isActive ? 'cine-capsule-item-active' : ''}`
+                  `cine-capsule-item md:flex ${isActive ? 'cine-capsule-item-active' : ''}`
                 }
               >
                 Kids

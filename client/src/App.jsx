@@ -8,6 +8,7 @@ import Home from './pages/Home.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
 import Snowfall from './components/Snowfall.jsx';
 import IntroProfileGate from './components/IntroProfileGate.jsx';
+import TvRemoteManager from './components/TvRemoteManager.jsx';
 
 const MovieDetail = lazy(() => import('./pages/MovieDetail.jsx'));
 const TvDetail = lazy(() => import('./pages/TvDetail.jsx'));
@@ -51,6 +52,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <TvRemoteManager />
       <IntroProfileGate />
       <Snowfall />
       <Suspense fallback={<RouteFallback />}>

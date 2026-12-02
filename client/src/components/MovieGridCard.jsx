@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
+import { isTvBrowser } from '../lib/tvMode.js';
 import toast from 'react-hot-toast';
 
 const previewCache = new Map();
@@ -45,10 +46,11 @@ function buildBadges(movie, kind) {
   return Array.from(new Set(next)).slice(0, 2);
 }
 
-function CircleBtn({ children, onClick, title, className = '' }) {
+function CircleBtn({ children, onClick, title, className = '', tabIndex = 0 }) {
   return (
     <button
       type="button"
+      tabIndex={tabIndex}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -243,8 +245,8 @@ export default function MovieGridCard({
   };
 
   const onEnter = () => {
-    // Skip hover expansion entirely on touch/mobile
-    if (isTouchDevice()) return;
+    // Skip hover expansion entirely on touch/mobile and Smart TV remotes
+    if (isTouchDevice() || isTvBrowser()) return;
 
     // Detect if this card is near the left or right edge of the viewport
     if (cardRef.current) {
@@ -342,6 +344,7 @@ export default function MovieGridCard({
 
       {/* Expanded Hover Card */}
       <div
+        aria-hidden={!hovered}
         className={`pointer-events-none absolute top-1/2 z-[999] -translate-y-1/2 overflow-visible rounded-2xl bg-[#0a0a0a] shadow-[0_30px_100px_rgba(0,0,0,0.9)] ring-1 ring-white/20 transition-all duration-300 ease-out ${
           isLandscape ? 'w-[106%] sm:w-[114%]' : 'w-[140%] sm:w-[175%]'
         } ${
@@ -375,12 +378,13 @@ export default function MovieGridCard({
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent" />
           
-          <Link to={href} className="absolute inset-0 z-[6]" />
+          <Link to={href} tabIndex={hovered ? 0 : -1} className="absolute inset-0 z-[6]" />
 
           {/* Mute toggle positioned above the Link (z-[6]) */}
           {showPreview && previewUrl && (
             <button
               type="button"
+              tabIndex={hovered ? 0 : -1}
               onClick={toggleMute}
               title={previewMuted ? 'Unmute preview' : 'Mute preview'}
               className="absolute bottom-3 right-3 z-[10] flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-black/60 text-white transition hover:bg-black/80"
@@ -404,13 +408,14 @@ export default function MovieGridCard({
             <div className="flex items-center gap-2">
               <Link
                 to={watchHref}
+                tabIndex={hovered ? 0 : -1}
                 onClick={(e) => { e.stopPropagation(); onPlay?.(movie); }}
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black transition hover:bg-zinc-200"
               >
                 <svg viewBox="0 0 24 24" fill="currentColor" className="ml-0.5 h-6 w-6"><path d="M8 5v14l11-7z"/></svg>
               </Link>
               {showListBtn && (
-                <CircleBtn onClick={handleToggleList} title={internalInList ? 'In My List' : 'Add to My List'} className="h-10 w-10">
+                <CircleBtn tabIndex={hovered ? 0 : -1} onClick={handleToggleList} title={internalInList ? 'In My List' : 'Add to My List'} className="h-10 w-10">
                   {internalInList ? <CheckIcon /> : <PlusIcon />}
                 </CircleBtn>
               )}

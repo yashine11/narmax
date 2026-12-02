@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { readFastCache } from '../lib/fastCache.js';
@@ -152,10 +152,26 @@ export default function IntroProfileGate() {
   const [exitingLoader, setExitingLoader] = useState(false);
   const [exitingGate, setExitingGate] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const firstProfileRef = useRef(null);
 
   useEffect(() => {
     setAvatarFailed(false);
   }, [user?.avatar, user?.id]);
+
+  // Auto-focus first profile button for Samsung / Android TV remotes
+  useEffect(() => {
+    if (stage === 'profiles' && !authLoading && !isBypassedRoute) {
+      const id = window.setTimeout(() => {
+        try {
+          firstProfileRef.current?.focus();
+        } catch {
+          // Ignore
+        }
+      }, 60);
+      return () => window.clearTimeout(id);
+    }
+    return undefined;
+  }, [stage, authLoading, isBypassedRoute, user]);
 
   // Re-check skip flag when returning from /login or /auth/callback
   useEffect(() => {
@@ -271,6 +287,10 @@ export default function IntroProfileGate() {
 
   return (
     <div
+      id="intro-profile-gate"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Select profile"
       className={`fixed inset-0 z-[120] flex flex-col items-center justify-center overflow-y-auto px-4 py-8 transition-all duration-200 ${
         exitingGate ? 'opacity-0 scale-[1.02]' : 'opacity-100 scale-100'
       }`}
@@ -292,9 +312,10 @@ export default function IntroProfileGate() {
             <>
               {/* Account Owner Profile */}
               <button
+                ref={firstProfileRef}
                 type="button"
                 onClick={() => completeEntry()}
-                className="group flex flex-col items-center gap-2.5 focus:outline-none"
+                className="group flex flex-col items-center gap-2.5 rounded-2xl p-1.5 focus:outline-none"
               >
                 <div className="h-20 w-20 sm:h-24 sm:w-24 overflow-hidden rounded-2xl border border-white/25 bg-zinc-900 shadow-lg transition-all duration-200 group-hover:scale-105 group-hover:border-white group-focus-visible:border-white">
                   <ProfileAvatarTile
@@ -340,9 +361,10 @@ export default function IntroProfileGate() {
             <>
               {/* Guest Profile */}
               <button
+                ref={firstProfileRef}
                 type="button"
                 onClick={() => completeEntry()}
-                className="group flex flex-col items-center gap-2.5 focus:outline-none"
+                className="group flex flex-col items-center gap-2.5 rounded-2xl p-1.5 focus:outline-none"
               >
                 <div className="flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center overflow-hidden rounded-2xl border border-white/25 bg-gradient-to-br from-slate-700 to-zinc-900 shadow-lg transition-all duration-200 group-hover:scale-105 group-hover:border-white group-focus-visible:border-white">
                   <svg viewBox="0 0 24 24" fill="currentColor" className="h-9 w-9 sm:h-10 sm:w-10 text-zinc-200" aria-hidden="true">
