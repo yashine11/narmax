@@ -195,9 +195,9 @@ html, body {
 }
 
 .cine-capsule-item {
-  padding: 6px 14px;
+  padding: 5px 10px;
   border-radius: 9999px;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   font-weight: 500;
   color: #a1a1aa;
   white-space: nowrap;
@@ -205,6 +205,13 @@ html, body {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+@media (min-width: 1024px) {
+  .cine-capsule-item {
+    padding: 6px 14px;
+    font-size: 0.875rem;
+  }
 }
 
 .cine-capsule-item:hover {
@@ -574,6 +581,16 @@ html, body {
 }
 .wave-bar-3 {
   animation: wave-bounce 1s ease-in-out 0.4s infinite;
+}
+
+/* Dedicated Anime Universe Background */
+.anime-aurora-bg {
+  background-color: #06040f;
+  background-image:
+    radial-gradient(circle at 15% -5%, rgba(244, 63, 94, 0.18), transparent 38%),
+    radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.18), transparent 36%),
+    radial-gradient(circle at 50% 85%, rgba(34, 211, 238, 0.1), transparent 42%),
+    linear-gradient(to bottom, #070412, #06040f 45%, #04020a 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

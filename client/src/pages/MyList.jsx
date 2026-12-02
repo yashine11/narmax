@@ -18,6 +18,18 @@ export default function MyList() {
       .finally(() => setLoading(false));
   }, [user]);
 
+  const removeFromList = async (e, movieId) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      await api.delete(`/api/user/favorites/${movieId}`);
+      setItems((prev) => prev.filter((x) => x.id !== movieId));
+      toast.success('Removed from My List');
+    } catch {
+      toast.error('Could not remove item');
+    }
+  };
+
   if (authLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
@@ -76,25 +88,35 @@ export default function MyList() {
                     : '#';
               const poster = m.image || m.poster_path;
               return (
-                <Link
+                <div
                   key={m.id}
-                  to={href}
                   className="group relative aspect-[2/3] overflow-hidden rounded-xl bg-zinc-900 shadow-lg ring-1 ring-white/10 transition hover:ring-narmax-cyan/50"
                 >
-                  {poster ? (
-                    <img src={poster} alt={m.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center p-3 text-center text-xs text-zinc-500">
-                      {m.title}
-                    </div>
-                  )}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3 opacity-0 transition group-hover:opacity-100">
-                    <p className="truncate text-xs font-bold text-white">{m.title}</p>
-                    {m.media_type && (
-                      <p className="text-[10px] text-narmax-cyan uppercase tracking-wider">{m.media_type === 'tv' ? 'Series' : 'Movie'}</p>
+                  <Link to={href} className="block h-full w-full">
+                    {poster ? (
+                      <img src={poster} alt={m.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center p-3 text-center text-xs text-zinc-500">
+                        {m.title}
+                      </div>
                     )}
-                  </div>
-                </Link>
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3 opacity-0 transition group-hover:opacity-100">
+                      <p className="truncate text-xs font-bold text-white">{m.title}</p>
+                      {m.media_type && (
+                        <p className="text-[10px] text-narmax-cyan uppercase tracking-wider">{m.media_type === 'tv' ? 'Series' : 'Movie'}</p>
+                      )}
+                    </div>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={(e) => removeFromList(e, m.id)}
+                    title="Remove from My List"
+                    aria-label={`Remove ${m.title} from My List`}
+                    className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-black/75 text-xs font-bold text-zinc-200 transition hover:bg-narmax-red hover:text-white focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                  >
+                    ×
+                  </button>
+                </div>
               );
             })}
           </div>

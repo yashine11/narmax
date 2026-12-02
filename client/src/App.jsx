@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import Layout from './components/Layout.jsx';
 import KidsShell from './components/kids/KidsShell.jsx';
+import AnimeShell from './components/anime/AnimeShell.jsx';
 import Home from './pages/Home.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
 
@@ -64,8 +65,6 @@ export default function App() {
             <Route path="/liked-actors" element={<LikedActors />} />
             <Route path="/tv" element={<TVShowsPage />} />
             <Route path="/movies" element={<MoviesBrowsePage />} />
-            <Route path="/anime" element={<AnimeBrowsePage />} />
-            <Route path="/anime/:id" element={<AnimeDetail />} />
             <Route path="/manga" element={<MangaBrowsePage />} />
             <Route path="/manga/:id" element={<MangaDetail />} />
             <Route path="/popular" element={<Navigate to="/manga" replace />} />
@@ -75,6 +74,12 @@ export default function App() {
             <Route path="/messages" element={<Messages />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
+          </Route>
+
+          {/* Dedicated Anime Universe UI */}
+          <Route path="/anime" element={<AnimeShell />}>
+            <Route index element={<AnimeBrowsePage />} />
+            <Route path=":id" element={<AnimeDetail />} />
           </Route>
 
           <Route path="/kids/*" element={<KidsShell />}>

@@ -85,6 +85,7 @@ router.get('/search/genres', searchController.genres);
 
 router.get('/stream/embed', streamController.embedUrls);
 
+router.get('/anime/hub', animeController.hub);
 router.get('/anime/browse', animeController.browse);
 router.get('/anime/info/:id', animeController.info);
 router.get('/anime/episodes/:id', animeController.episodes);

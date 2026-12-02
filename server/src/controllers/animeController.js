@@ -9,6 +9,16 @@ function resolveProxyBase(req) {
   return `${scheme}://${host}/api/anime/proxy`;
 }
 
+export async function hub(_req, res) {
+  try {
+    const data = await animeSdkService.getAnimeHub();
+    return res.json(data);
+  } catch (err) {
+    console.error('anime hub error:', err.message);
+    return res.status(502).json({ message: 'Failed to load anime hub', error: err.message });
+  }
+}
+
 export async function browse(req, res) {
   try {
     const { kind, q, page, perPage, season, year, format } = req.query;

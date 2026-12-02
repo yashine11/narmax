@@ -90,6 +90,14 @@ export async function cached(key, compute) {
   return value;
 }
 
+function getCurrentAnimeSeason(date = new Date()) {
+  const month = date.getMonth() + 1;
+  if (month <= 3) return 'WINTER';
+  if (month <= 6) return 'SPRING';
+  if (month <= 9) return 'SUMMER';
+  return 'FALL';
+}
+
 export async function browseAnime({
   kind = 'trending',
   q = '',
@@ -124,9 +132,13 @@ export async function browseAnime({
   const safeKind = validKinds.includes(kind) ? kind : 'trending';
   const safePage = Math.max(1, Number(page) || 1);
   const safePerPage = Math.min(40, Math.max(6, Number(perPage) || 24));
-  const safeYear = year ? Number(year) : undefined;
+  const safeYear = year ? Number(year) : safeKind === 'seasonal' ? new Date().getFullYear() : undefined;
   const safeFormat = format ? String(format).toUpperCase() : undefined;
-  const safeSeason = season ? String(season).toUpperCase() : undefined;
+  const safeSeason = season
+    ? String(season).toUpperCase()
+    : safeKind === 'seasonal'
+      ? getCurrentAnimeSeason()
+      : undefined;
 
   const key = `meta:browse:anilist:${safeKind}:${safePage}:${safePerPage}:${safeSeason || ''}:${safeYear || ''}:${safeFormat || ''}`;
   const items = await cached(key, () =>
@@ -149,6 +161,54 @@ export async function browseAnime({
     total_pages: hasMore ? safePage + 5 : safePage,
     total_results: hasMore ? (safePage + 1) * safePerPage : (safePage - 1) * safePerPage + mapped.length,
   };
+}
+
+export async function getAnimeHub() {
+  return cached('anime:hub:v1', async () => {
+    const currentYear = new Date().getFullYear();
+    const currentSeason = getCurrentAnimeSeason();
+
+    const [trendingRes, seasonalRes, popularRes, topRes] = await Promise.allSettled([
+      browseAnime({ kind: 'trending', page: 1, perPage: 16 }),
+      browseAnime({ kind: 'seasonal', season: currentSeason, year: currentYear, page: 1, perPage: 16 }),
+      browseAnime({ kind: 'popular', page: 1, perPage: 16 }),
+      browseAnime({ kind: 'top', page: 1, perPage: 16 }),
+    ]);
+
+    const trending = trendingRes.status === 'fulfilled' ? trendingRes.value.results : [];
+    const seasonal = seasonalRes.status === 'fulfilled' ? seasonalRes.value.results : [];
+    const popular = popularRes.status === 'fulfilled' ? popularRes.value.results : [];
+    const top = topRes.status === 'fulfilled' ? topRes.value.results : [];
+
+    // Enrich top 5 spotlight slides with full banner, synopsis, and genres
+    const spotlightRaw = trending.slice(0, 5);
+    const spotlight = await Promise.all(
+      spotlightRaw.map(async (item) => {
+        try {
+          const full = await getAnimeInfo(item.id);
+          return {
+            ...item,
+            backdrop_path: full.backdrop_path || item.poster_path,
+            description: full.description || '',
+            genres: full.genres || [],
+            episodeCount: full.episodeCount || null,
+            studios: full.studios || [],
+          };
+        } catch {
+          return item;
+        }
+      })
+    );
+
+    return {
+      seasonLabel: `${currentSeason.charAt(0) + currentSeason.slice(1).toLowerCase()} ${currentYear}`,
+      spotlight,
+      trending,
+      seasonal,
+      popular,
+      top,
+    };
+  });
 }
 
 export async function getAnimeInfo(id) {
