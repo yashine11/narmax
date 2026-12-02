@@ -626,6 +626,113 @@ html, body {
   background-repeat: no-repeat;
 }
 
+/* =========================
+   SHAHID-STYLE INTRO SPLASH
+========================= */
+@keyframes shahidEmblemIn {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.76);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shahidWordIn {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.62em;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0.22em;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shahidRibbon {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+@keyframes shahidGlint {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.75;
+  }
+  70% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes shahidOrbit {
+  0% {
+    transform: rotate(0deg) scale(0.92);
+    opacity: 0.25;
+  }
+  50% {
+    transform: rotate(180deg) scale(1.04);
+    opacity: 0.75;
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+    opacity: 0.3;
+  }
+}
+
+@keyframes shahidAura {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.08);
+  }
+}
+
+.animate-shahid-emblem {
+  animation: shahidEmblemIn 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-shahid-word {
+  animation: shahidWordIn 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+.animate-shahid-ribbon {
+  animation: shahidRibbon 2.05s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.animate-shahid-glint {
+  animation: shahidGlint 1.45s ease-in-out 0.45s both;
+}
+
+.animate-shahid-orbit {
+  animation: shahidOrbit 3.4s linear infinite;
+}
+
+.animate-shahid-aura {
+  animation: shahidAura 2.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
