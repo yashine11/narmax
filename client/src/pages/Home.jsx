@@ -112,7 +112,10 @@ export default function Home() {
 
   useEffect(() => {
     loadHome(false);
-  }, [loadHome]);
+    const onTasteUpdated = () => loadHome(false);
+    window.addEventListener('narmax:taste-updated', onTasteUpdated);
+    return () => window.removeEventListener('narmax:taste-updated', onTasteUpdated);
+  }, [loadHome, user?.id, user?.onboarding_completed]);
 
   useEffect(() => {
     if (!user) {
@@ -187,6 +190,10 @@ export default function Home() {
 
         {/* Browse by Provider Row */}
         <BrowseByProvider />
+
+        {data.recommended?.length > 0 && (
+          <Row title="Recommended For You" movies={data.recommended} />
+        )}
 
         <Row title="Trending Now" movies={data.trending} large />
         <Row title="Editor's Radar" movies={data.popular} />

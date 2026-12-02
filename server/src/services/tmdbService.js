@@ -67,6 +67,7 @@ export async function discoverMovies(
     page = 1,
     genreId,
     genreIds,
+    genrePipe = false,
     language,
     year,
     rating,
@@ -87,7 +88,7 @@ export async function discoverMovies(
     });
   }
 
-  const withGenres = mergedGenres.size > 0 ? Array.from(mergedGenres).join(',') : undefined;
+  const withGenres = mergedGenres.size > 0 ? Array.from(mergedGenres).join(genrePipe ? '|' : ',') : undefined;
   const normalizedLanguage = String(language || '').trim().toLowerCase() || undefined;
   const parsedYear = Number(year);
   const parsedRating = Number(rating);
@@ -133,6 +134,7 @@ export async function discoverTv(
     page = 1,
     genreId,
     genreIds,
+    genrePipe = false,
     language,
     year,
     rating,
@@ -154,7 +156,7 @@ export async function discoverTv(
     });
   }
 
-  const withGenres = mergedGenres.size > 0 ? Array.from(mergedGenres).join(',') : undefined;
+  const withGenres = mergedGenres.size > 0 ? Array.from(mergedGenres).join(genrePipe ? '|' : ',') : undefined;
   const normalizedLanguage = String(language || '').trim().toLowerCase() || undefined;
   const parsedYear = Number(year);
   const parsedRating = Number(rating);
@@ -358,4 +360,12 @@ export async function getPersonDetail(personId) {
 
 export async function getPersonCombinedCredits(personId) {
   return fetchTmdb(`/person/${personId}/combined_credits`, {}, { cacheKey: `personcredits:${personId}`, ttl: 1800 });
+}
+
+export async function getMovieRecommendations(tmdbId, page = 1) {
+  return fetchTmdb(`/movie/${tmdbId}/recommendations`, { page }, { cacheKey: `movie:recs:${tmdbId}:${page}`, ttl: 900 });
+}
+
+export async function getTvRecommendations(tmdbId, page = 1) {
+  return fetchTmdb(`/tv/${tmdbId}/recommendations`, { page }, { cacheKey: `tv:recs:${tmdbId}:${page}`, ttl: 900 });
 }

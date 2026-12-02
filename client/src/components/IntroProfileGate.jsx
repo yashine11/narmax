@@ -208,6 +208,7 @@ export default function IntroProfileGate() {
   const completeEntry = (targetPath) => {
     setStorageFlag(ENTERED_KEY, true);
     setStorageFlag(SKIP_INTRO_KEY, false);
+    window.dispatchEvent(new Event('narmax:profile-entered'));
     setExitingGate(true);
     window.setTimeout(() => {
       setStage('done');

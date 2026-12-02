@@ -110,3 +110,47 @@ export async function updateUserPassword(id, passwordHash) {
   return await findUserById(id);
 }
 
+function parseJsonIdArray(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map((v) => Number(v)).filter((n) => Number.isFinite(n) && n > 0);
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.map((v) => Number(v)).filter((n) => Number.isFinite(n) && n > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function serializeUser(user) {
+  if (!user) return null;
+  return {
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    avatar: user.avatar,
+    role: user.role,
+    onboarding_completed: Boolean(user.onboarding_completed),
+    taste_profile: {
+      genres: parseJsonIdArray(user.taste_genres),
+      movieIds: parseJsonIdArray(user.taste_movies),
+      tvIds: parseJsonIdArray(user.taste_tv),
+    },
+  };
+}
+
+export async function saveUserOnboarding(id, { genres = [], movieIds = [], tvIds = [] }) {
+  await db
+    .prepare(
+      `UPDATE users
+       SET onboarding_completed = 1,
+           taste_genres = ?,
+           taste_movies = ?,
+           taste_tv = ?
+       WHERE id = ?`
+    )
+    .run(JSON.stringify(genres), JSON.stringify(movieIds), JSON.stringify(tvIds), id);
+  return await findUserById(id);
+}
+

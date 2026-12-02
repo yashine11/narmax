@@ -37,7 +37,14 @@ export default function Row({ title, movies, kind = 'movie' }) {
         }}
       >
         {movies.map((movie, index) => {
-          const mediaType = kind === 'tv' ? 'tv' : 'movie';
+          const mediaType =
+            movie?.media_type === 'tv'
+              ? 'tv'
+              : movie?.media_type === 'movie'
+                ? 'movie'
+                : kind === 'tv'
+                  ? 'tv'
+                  : 'movie';
           const progress = getProgress(movie.id, mediaType);
           const baseBadges = [];
           if (/trending/i.test(title) && index < 10) baseBadges.push(`Top ${index + 1}`);

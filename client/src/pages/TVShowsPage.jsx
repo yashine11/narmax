@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { Helmet } from 'react-helmet-async';
 import api from '../api/client.js';
 import MovieGridCard from '../components/MovieGridCard.jsx';
+import PersonalizedRow from '../components/PersonalizedRow.jsx';
 import CatalogFilters from '../components/CatalogFilters.jsx';
 import Pagination from '../components/Pagination.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -184,6 +185,9 @@ export default function TVShowsPage() {
         <title>TV Shows — NARMAX</title>
         <meta name="description" content="Watch trending, popular, and top rated TV series on NARMAX." />
       </Helmet>
+      {page === 1 && filters.genre === FILTER_ALL && filters.year === FILTER_ALL && filters.rating === FILTER_ALL && (
+        <PersonalizedRow kind="tv" title="Picked For You" />
+      )}
       <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 sm:px-10 tv:px-24">
         <div className="mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <h1 className="text-2xl sm:text-3xl 3xl:text-4xl font-black text-white tracking-tight">TV Shows</h1>

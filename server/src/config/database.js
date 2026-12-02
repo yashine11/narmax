@@ -107,6 +107,10 @@ export async function initSchema() {
       role TEXT NOT NULL DEFAULT 'user',
       oauth_provider TEXT,
       oauth_id TEXT,
+      onboarding_completed INTEGER NOT NULL DEFAULT 0,
+      taste_genres TEXT,
+      taste_movies TEXT,
+      taste_tv TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -236,6 +240,21 @@ async function migrateUsersOAuthColumns() {
       await db.exec('ALTER TABLE users ADD COLUMN oauth_id TEXT');
     } catch (e) {
       console.warn('users.oauth_id migration skipped:', e.message);
+    }
+  }
+  const tasteCols = [
+    ['onboarding_completed', 'INTEGER NOT NULL DEFAULT 0'],
+    ['taste_genres', 'TEXT'],
+    ['taste_movies', 'TEXT'],
+    ['taste_tv', 'TEXT'],
+  ];
+  for (const [col, def] of tasteCols) {
+    if (!names.has(col)) {
+      try {
+        await db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
+      } catch (e) {
+        console.warn(`users.${col} migration skipped:`, e.message);
+      }
     }
   }
 }

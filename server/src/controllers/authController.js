@@ -7,6 +7,7 @@ import {
   findUserByOAuth,
   createOAuthUser,
   linkOAuthToUser,
+  serializeUser,
 } from '../models/userModel.js';
 import { validateEmail } from '../utils/emailValidator.js';
 
@@ -81,13 +82,7 @@ export async function login(req, res) {
     const token = signToken(user);
     return res.json({
       token,
-      user: {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        avatar: user.avatar,
-        role: user.role,
-      },
+      user: serializeUser(user),
     });
   } catch (e) {
     console.error(e);

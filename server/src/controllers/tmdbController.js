@@ -24,6 +24,8 @@ import {
   getTvGenreList,
   getTmdbLanguages,
 } from '../services/tmdbService.js';
+import { findUserById } from '../models/userModel.js';
+import { buildPersonalizedRecommendations } from './userController.js';
 
 const IMG_W342 = process.env.IMG_W342 || 'https://image.tmdb.org/t/p/w342';
 const IMG_W1280 = process.env.IMG_W1280 || 'https://image.tmdb.org/t/p/w1280';
@@ -55,16 +57,28 @@ function mapCastMember(c) {
 
 export async function homeFeed(req, res) {
   try {
-    const [trending, popular, topRated, genres] = await Promise.all([
+    const dbUser = req.user?.id ? await findUserById(req.user.id).catch(() => null) : null;
+
+    const [trending, popular, topRated, genres, personalized] = await Promise.all([
       getTrendingMovies(1),
       getPopularMovies(1),
       getTopRatedMovies(1),
       getGenreList(),
+      dbUser?.onboarding_completed ? buildPersonalizedRecommendations(dbUser).catch(() => null) : Promise.resolve(null),
     ]);
 
     const genreRows = genres.genres || [];
+    const preferredIds = personalized?.preferredGenreIds || [];
+    const preferredSet = new Set(preferredIds);
+    const orderedGenres = preferredIds.length
+      ? [
+          ...preferredIds.map((id) => genreRows.find((g) => g.id === id)).filter(Boolean),
+          ...genreRows.filter((g) => !preferredSet.has(g.id)),
+        ]
+      : genreRows;
+
     const categorySamples = await Promise.all(
-      genreRows.slice(0, 8).map(async (g) => {
+      orderedGenres.slice(0, 8).map(async (g) => {
         const d = await discoverByGenre(g.id, 1);
         return {
           genre: { id: g.id, name: g.name },
@@ -73,11 +87,18 @@ export async function homeFeed(req, res) {
       })
     );
 
-    res.set('Cache-Control', 'public, max-age=120, s-maxage=300, stale-while-revalidate=600');
+    if (req.user?.id) {
+      res.set('Cache-Control', 'private, max-age=60');
+    } else {
+      res.set('Cache-Control', 'public, max-age=120, s-maxage=300, stale-while-revalidate=600');
+    }
     return res.json({
       trending: (trending.results || []).map(mapMovie),
       popular: (popular.results || []).map(mapMovie),
       topRated: (topRated.results || []).map(mapMovie),
+      recommended: personalized?.mixed || [],
+      recommendedMovies: personalized?.movies || [],
+      recommendedTv: personalized?.tv || [],
       genres: genreRows,
       categories: categorySamples,
     });
