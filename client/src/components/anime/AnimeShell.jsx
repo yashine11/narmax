@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import api from '../../api/client.js';
-import { useAuth } from '../../context/AuthContext.jsx';
-import AdminAvatar from '../AdminAvatar.jsx';
 import RouteLoadingBar from '../RouteLoadingBar.jsx';
 import { useSmartBack } from '../../hooks/useSmartBack.js';
 
 export default function AnimeShell() {
-  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const handleBack = useSmartBack();
@@ -210,27 +207,6 @@ export default function AnimeShell() {
               </svg>
               <span className="hidden sm:inline">Main Site</span>
             </Link>
-
-            {user ? (
-              <Link
-                to="/profile"
-                className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-white/5 transition hover:border-white/50"
-                title={user.username}
-              >
-                {user.role === 'admin' ? (
-                  <AdminAvatar className="h-7 w-7" />
-                ) : (
-                  <img src={user.avatar} alt={user.username} className="h-full w-full object-cover" />
-                )}
-              </Link>
-            ) : (
-              <Link
-                to="/login"
-                className="rounded-full bg-narmax-red px-4 py-2 text-xs font-bold text-white transition hover:bg-red-700"
-              >
-                Sign In
-              </Link>
-            )}
           </div>
         </div>
       </header>

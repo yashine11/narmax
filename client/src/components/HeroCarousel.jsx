@@ -112,7 +112,7 @@ export default function HeroCarousel() {
 
   useEffect(() => {
     if (slides.length < 2 || paused) return undefined;
-    const timer = setInterval(() => go(1), 10000);
+    const timer = setInterval(() => go(1), 20000);
     return () => clearInterval(timer);
   }, [go, slides.length, paused]);
 

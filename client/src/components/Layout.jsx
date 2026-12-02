@@ -36,10 +36,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="mt-16 border-t border-white/10 bg-black/85 relative z-10">
-        <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 pt-10 sm:px-8 tv:px-12">
-          <AdSlot format="footer" slotId="global-footer-1" />
-        </div>
-        <div className="mx-auto grid max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] grid-cols-1 gap-6 px-4 py-10 sm:grid-cols-2 sm:px-8 lg:grid-cols-4 tv:gap-12 tv:px-12 pb-24 sm:pb-10">
+        <div className="mx-auto grid max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] grid-cols-1 gap-6 px-4 py-10 sm:grid-cols-2 sm:px-8 lg:grid-cols-4 tv:gap-12 tv:px-12">
           <div>
             <div className="flex items-center gap-2.5">
               <Logo className="h-7 w-7 tv:h-9 tv:w-9 rounded-md drop-shadow-[0_0_10px_rgba(224,182,83,0.3)]" />
@@ -84,18 +81,13 @@ export default function Layout() {
           onClick={scrollToTop}
           aria-label="Back to top"
           title="Back to top"
-          className="fixed bottom-24 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white shadow-xl backdrop-blur-md transition-all duration-200 hover:border-narmax-cyan hover:bg-zinc-900 hover:scale-105 active:scale-95 sm:bottom-6 sm:right-6 tv:h-14 tv:w-14"
+          className="fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white shadow-xl backdrop-blur-md transition-all duration-200 hover:border-white/40 hover:bg-zinc-900 hover:scale-105 active:scale-95 sm:right-6 tv:h-14 tv:w-14"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
           </svg>
         </button>
       )}
-      
-      {/* Mobile Sticky Ad */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 flex justify-center bg-black/90 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-md sm:hidden border-t border-white/10">
-        <AdSlot format="mobileSticky" slotId="global-mobile-sticky" />
-      </div>
     </div>
   );
 }
