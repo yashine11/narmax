@@ -65,8 +65,6 @@ export default function App() {
             <Route path="/liked-actors" element={<LikedActors />} />
             <Route path="/tv" element={<TVShowsPage />} />
             <Route path="/movies" element={<MoviesBrowsePage />} />
-            <Route path="/manga" element={<MangaBrowsePage />} />
-            <Route path="/manga/:id" element={<MangaDetail />} />
             <Route path="/popular" element={<Navigate to="/manga" replace />} />
             <Route path="/news" element={<NewsPage />} />
             <Route path="/news/:id" element={<NewsArticle />} />
@@ -76,10 +74,14 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Route>
 
-          {/* Dedicated Anime Universe UI */}
+          {/* Dedicated Anime & Manga UI (Only Anime and Manga) */}
           <Route path="/anime" element={<AnimeShell />}>
             <Route index element={<AnimeBrowsePage />} />
             <Route path=":id" element={<AnimeDetail />} />
+          </Route>
+          <Route path="/manga" element={<AnimeShell />}>
+            <Route index element={<MangaBrowsePage />} />
+            <Route path=":id" element={<MangaDetail />} />
           </Route>
 
           <Route path="/kids/*" element={<KidsShell />}>

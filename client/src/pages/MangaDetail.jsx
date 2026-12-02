@@ -104,7 +104,7 @@ export default function MangaDetail() {
       </Helmet>
 
       {/* Banner */}
-      <div className="relative min-h-[440px] sm:min-h-[520px] w-full overflow-hidden bg-zinc-950">
+      <div className="relative -mt-16 sm:-mt-20 min-h-[440px] sm:min-h-[520px] w-full overflow-hidden bg-zinc-950">
         {manga.backdrop_path && (
           <img
             src={manga.backdrop_path}

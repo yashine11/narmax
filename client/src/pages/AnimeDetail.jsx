@@ -80,10 +80,10 @@ export default function AnimeDetail() {
   if (loading) {
     return (
       <div className="min-h-screen pb-24">
-        <div className="h-[52vh] w-full animate-pulse bg-[#110c24]" />
+        <div className="h-[52vh] w-full animate-pulse bg-zinc-900" />
         <div className="mx-auto max-w-7xl px-4 py-10 space-y-4">
-          <div className="h-8 w-1/3 rounded bg-fuchsia-950/60 animate-pulse" />
-          <div className="h-4 w-2/3 rounded bg-fuchsia-950/40 animate-pulse" />
+          <div className="h-8 w-1/3 rounded bg-zinc-800 animate-pulse" />
+          <div className="h-4 w-2/3 rounded bg-zinc-800 animate-pulse" />
         </div>
       </div>
     );
@@ -95,9 +95,9 @@ export default function AnimeDetail() {
         <h1 className="text-2xl font-black text-white">Anime Not Found</h1>
         <Link
           to="/anime"
-          className="mt-5 rounded-full bg-gradient-to-r from-rose-500 to-fuchsia-600 px-6 py-2.5 text-sm font-bold text-white"
+          className="mt-5 rounded-full bg-white px-6 py-2.5 text-sm font-bold text-black hover:bg-zinc-200"
         >
-          Back to Anime Hub
+          Back to Anime
         </Link>
       </div>
     );
@@ -113,7 +113,7 @@ export default function AnimeDetail() {
       </Helmet>
 
       {/* Hero Banner */}
-      <div className="relative -mt-16 sm:-mt-20 min-h-[500px] sm:min-h-[580px] w-full overflow-hidden">
+      <div className="relative -mt-16 sm:-mt-20 min-h-[500px] sm:min-h-[580px] w-full overflow-hidden bg-zinc-950">
         {anime.backdrop_path && (
           <img
             src={anime.backdrop_path}
@@ -125,7 +125,7 @@ export default function AnimeDetail() {
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, rgba(6,4,15,0.97) 0%, rgba(6,4,15,0.82) 50%, rgba(6,4,15,0.35) 100%), linear-gradient(180deg, rgba(6,4,15,0.4) 0%, rgba(6,4,15,0.4) 60%, #06040f 100%)',
+              'linear-gradient(90deg, rgba(9,9,11,0.97) 0%, rgba(9,9,11,0.82) 50%, rgba(9,9,11,0.35) 100%), linear-gradient(180deg, rgba(9,9,11,0.4) 0%, rgba(9,9,11,0.4) 60%, #09090b 100%)',
           }}
         />
 
@@ -134,22 +134,22 @@ export default function AnimeDetail() {
             <img
               src={anime.poster_path}
               alt={anime.title}
-              className="hidden sm:block h-72 w-48 shrink-0 rounded-2xl object-cover shadow-[0_20px_60px_rgba(244,63,94,0.28)] ring-2 ring-fuchsia-400/35 md:h-80 md:w-56"
+              className="hidden sm:block h-72 w-48 shrink-0 rounded-2xl object-cover shadow-2xl ring-1 ring-white/20 md:h-80 md:w-56"
             />
           )}
 
           <div className="flex-1">
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-rose-400/40 bg-rose-500/20 px-3 py-0.5 text-[11px] font-black uppercase tracking-wider text-rose-200">
+              <span className="rounded-full border border-white/15 bg-white/10 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-zinc-200">
                 {anime.format || 'ANIME'}
               </span>
               {anime.status && (
-                <span className="rounded-full border border-white/15 bg-white/5 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-200">
+                <span className="rounded-full border border-white/15 bg-white/5 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
                   {anime.status.replace(/_/g, ' ')}
                 </span>
               )}
               {anime.vote_average && (
-                <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-3 py-0.5 text-xs font-bold text-amber-300 ring-1 ring-amber-400/30">
+                <span className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-0.5 text-xs font-bold text-amber-300 ring-1 ring-white/15">
                   ★ {anime.vote_average}/10
                 </span>
               )}
@@ -166,7 +166,7 @@ export default function AnimeDetail() {
               {anime.title}
             </h1>
             {(anime.romaji_title || anime.native_title) && (
-              <p className="mt-1.5 text-xs sm:text-sm font-medium text-fuchsia-200/80">
+              <p className="mt-1.5 text-xs sm:text-sm font-medium text-zinc-400">
                 {[anime.romaji_title !== anime.title ? anime.romaji_title : null, anime.native_title]
                   .filter(Boolean)
                   .join(' · ')}
@@ -174,7 +174,7 @@ export default function AnimeDetail() {
             )}
 
             {anime.studios?.length > 0 && (
-              <p className="mt-2 text-xs font-bold uppercase tracking-wider text-cyan-300">
+              <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-zinc-300">
                 Studio: {anime.studios.join(', ')}
               </p>
             )}
@@ -184,7 +184,7 @@ export default function AnimeDetail() {
                 {anime.genres.map((g) => (
                   <span
                     key={g}
-                    className="rounded-lg border border-fuchsia-400/20 bg-[#120d26]/80 px-2.5 py-1 text-xs font-medium text-zinc-200"
+                    className="rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-zinc-200"
                   >
                     {g}
                   </span>
@@ -201,7 +201,7 @@ export default function AnimeDetail() {
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
                 to={`/anime/watch/${anime.id}?ep=${firstEp}&lang=${language}`}
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-600 to-indigo-600 px-7 py-3 text-sm sm:text-base font-black text-white shadow-[0_8px_30px_rgba(244,63,94,0.45)] transition hover:scale-105 hover:brightness-110"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-sm sm:text-base font-bold text-black shadow-lg transition hover:bg-zinc-200"
               >
                 <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M8 5v14l11-7z" />
@@ -209,7 +209,7 @@ export default function AnimeDetail() {
                 Watch Episode {firstEp}
               </Link>
 
-              <div className="inline-flex rounded-full border border-fuchsia-400/30 bg-[#120d26]/85 p-1 backdrop-blur-md">
+              <div className="inline-flex rounded-full border border-white/15 bg-white/[0.06] p-1 backdrop-blur-md">
                 {['sub', 'dub'].map((lang) => (
                   <button
                     key={lang}
@@ -217,7 +217,7 @@ export default function AnimeDetail() {
                     onClick={() => setLanguage(lang)}
                     className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
                       language === lang
-                        ? 'bg-gradient-to-r from-rose-500 to-fuchsia-600 text-white'
+                        ? 'bg-white text-black'
                         : 'text-zinc-300 hover:text-white'
                     }`}
                   >
@@ -230,7 +230,7 @@ export default function AnimeDetail() {
                 <button
                   type="button"
                   onClick={() => setTrailerOpen(true)}
-                  className="rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-xs sm:text-sm font-bold text-white transition hover:border-cyan-300 hover:bg-white/20"
+                  className="rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-xs sm:text-sm font-bold text-white transition hover:border-white/40 hover:bg-white/20"
                 >
                   Watch Trailer
                 </button>
@@ -244,7 +244,7 @@ export default function AnimeDetail() {
         {/* Characters Strip */}
         {anime.characters?.length > 0 && (
           <section className="mb-12">
-            <p className="text-[11px] font-black uppercase tracking-[0.26em] text-rose-400">Cast</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-zinc-400">Cast</p>
             <h2 className="mt-1 mb-4 text-2xl font-black text-white">Characters</h2>
             <div className="no-scrollbar flex gap-3.5 overflow-x-auto pb-2">
               {anime.characters.map((ch) => {
@@ -253,7 +253,7 @@ export default function AnimeDetail() {
                 return (
                   <div
                     key={ch.id || ch.name}
-                    className="w-36 shrink-0 rounded-2xl border border-fuchsia-400/15 bg-[#110c24]/85 p-2.5"
+                    className="w-36 shrink-0 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5"
                   >
                     <div className="aspect-[3/4] w-full overflow-hidden rounded-xl bg-zinc-900">
                       {charImg ? (
@@ -270,11 +270,11 @@ export default function AnimeDetail() {
                       )}
                     </div>
                     <p className="mt-2 truncate text-xs font-bold text-white">{ch.name}</p>
-                    <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-rose-300/80">
+                    <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                       {ch.role || 'Character'}
                     </p>
                     {va?.name && (
-                      <p className="mt-0.5 truncate text-[10px] text-zinc-400">VA: {va.name}</p>
+                      <p className="mt-0.5 truncate text-[10px] text-zinc-500">VA: {va.name}</p>
                     )}
                   </div>
                 );
@@ -287,7 +287,7 @@ export default function AnimeDetail() {
         <section>
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-[0.26em] text-cyan-300">
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-zinc-400">
                 NARMAX Anime Player
               </p>
               <h2 className="mt-1 text-2xl font-black text-white">Episodes ({episodes.length})</h2>
@@ -298,7 +298,7 @@ export default function AnimeDetail() {
               value={epSearch}
               onChange={(e) => setEpSearch(e.target.value)}
               placeholder="Jump to episode..."
-              className="w-44 rounded-full border border-fuchsia-400/25 bg-[#120d26] px-4 py-2 text-xs text-white outline-none placeholder:text-zinc-400 focus:border-rose-400"
+              className="w-44 rounded-full border border-white/15 bg-zinc-900 px-4 py-2 text-xs text-white outline-none placeholder:text-zinc-400 focus:border-white/40"
             />
           </div>
 
@@ -311,8 +311,8 @@ export default function AnimeDetail() {
                   onClick={() => setEpRangeIdx(idx)}
                   className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${
                     epRangeIdx === idx
-                      ? 'bg-gradient-to-r from-rose-500 to-fuchsia-600 text-white'
-                      : 'border border-white/10 bg-[#120d26] text-zinc-300 hover:text-white'
+                      ? 'bg-white text-black'
+                      : 'border border-white/10 bg-white/[0.04] text-zinc-300 hover:text-white'
                   }`}
                 >
                   {r.start}–{r.end}
@@ -326,7 +326,7 @@ export default function AnimeDetail() {
               <Link
                 key={ep.number}
                 to={`/anime/watch/${anime.id}?ep=${ep.number}&lang=${language}`}
-                className="group flex items-center gap-3 rounded-2xl border border-fuchsia-400/15 bg-[#110c24]/80 p-2.5 transition hover:border-rose-400/60 hover:bg-[#1a1236]"
+                className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 transition hover:border-white/30 hover:bg-white/[0.07]"
               >
                 <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-zinc-900">
                   {ep.thumbnailUrl ? (
@@ -342,13 +342,13 @@ export default function AnimeDetail() {
                     </div>
                   )}
                   <div className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100">
-                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-7 w-7 text-rose-400">
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-7 w-7 text-white">
                       <path d="M8 5v14l11-7z" />
                     </svg>
                   </div>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-rose-400">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 group-hover:text-white">
                     Episode {ep.number}
                   </p>
                   <p className="mt-0.5 line-clamp-2 text-xs font-semibold text-zinc-200 group-hover:text-white">
@@ -363,12 +363,12 @@ export default function AnimeDetail() {
         {/* Recommendations */}
         {anime.recommendations?.length > 0 && (
           <section className="mt-14">
-            <p className="text-[11px] font-black uppercase tracking-[0.26em] text-rose-400">More Like This</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-zinc-400">More Like This</p>
             <h2 className="mt-1 mb-5 text-2xl font-black text-white">You Might Also Like</h2>
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
               {anime.recommendations.map((rec) => (
                 <Link key={rec.id} to={`/anime/${rec.id}`} className="group">
-                  <div className="relative aspect-[2/3] overflow-hidden rounded-2xl border border-fuchsia-400/15 bg-[#110c24] transition group-hover:-translate-y-1 group-hover:border-rose-400/70">
+                  <div className="relative aspect-[2/3] overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 transition group-hover:-translate-y-1 group-hover:border-white/30">
                     {rec.poster_path && (
                       <img
                         src={rec.poster_path}
@@ -377,9 +377,9 @@ export default function AnimeDetail() {
                         loading="lazy"
                       />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#080514] via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                   </div>
-                  <p className="mt-2 truncate text-xs font-bold text-zinc-100 group-hover:text-rose-300">
+                  <p className="mt-2 truncate text-xs font-bold text-zinc-100 group-hover:text-white">
                     {rec.title}
                   </p>
                 </Link>
@@ -396,14 +396,14 @@ export default function AnimeDetail() {
           onClick={() => setTrailerOpen(false)}
         >
           <div
-            className="relative aspect-video w-full max-w-4xl overflow-hidden rounded-2xl border border-fuchsia-400/30 bg-black shadow-2xl"
+            className="relative aspect-video w-full max-w-4xl overflow-hidden rounded-2xl border border-white/20 bg-black shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setTrailerOpen(false)}
               aria-label="Close trailer"
-              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-white/25 hover:bg-rose-500"
+              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-white/25 hover:bg-white hover:text-black"
             >
               ×
             </button>

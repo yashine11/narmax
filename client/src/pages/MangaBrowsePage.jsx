@@ -98,7 +98,7 @@ export default function MangaBrowsePage() {
   };
 
   return (
-    <div className="min-h-screen bg-black pt-20 pb-32 sm:pt-24">
+    <div className="min-h-screen pt-6 pb-24 sm:pt-10">
       <Helmet>
         <title>Manga — NARMAX</title>
         <meta name="description" content="Read trending, popular, and top-rated manga, manhwa, and chapters on NARMAX." />
@@ -107,11 +107,10 @@ export default function MangaBrowsePage() {
       <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 sm:px-10 tv:px-24">
         <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-narmax-cyan/30 bg-narmax-cyan/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-narmax-cyan">
-              <span className="h-1.5 w-1.5 rounded-full bg-narmax-cyan" />
-              Powered by Anime-SDK · Custom Manga Reader
-            </div>
-            <h1 className="mt-2.5 text-3xl sm:text-5xl 3xl:text-6xl font-black tracking-tight text-white">
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-zinc-400">
+              Manga &amp; Manhwa
+            </p>
+            <h1 className="mt-1.5 text-3xl sm:text-5xl 3xl:text-6xl font-black tracking-tight text-white">
               Manga
             </h1>
           </div>

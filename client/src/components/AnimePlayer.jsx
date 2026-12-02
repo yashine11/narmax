@@ -676,7 +676,7 @@ export default function AnimePlayer({
               style={{ width: `${bufferedPercent}%` }}
             />
             <div
-              className="absolute inset-y-0 left-0 bg-gradient-to-r from-indigo-400 via-narmax-cyan to-white"
+              className="absolute inset-y-0 left-0 bg-white"
               style={{ width: `${progressPercent}%` }}
             />
           </div>

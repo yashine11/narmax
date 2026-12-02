@@ -70,20 +70,17 @@ export default function AnimeShell() {
   };
 
   return (
-    <div className="anime-aurora-bg min-h-screen text-white selection:bg-rose-500 selection:text-white">
+    <div className="anime-aurora-bg min-h-screen text-white">
       <RouteLoadingBar />
 
-      {/* Dedicated Anime Header */}
+      {/* Clean Dedicated Anime Header (Anime & Manga Only) */}
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
           scrolled
-            ? 'border-b border-fuchsia-500/20 bg-[#080514]/92 shadow-[0_14px_44px_rgba(88,28,135,0.35)] backdrop-blur-2xl'
-            : 'bg-gradient-to-b from-[#080514]/95 via-[#080514]/65 to-transparent'
+            ? 'border-b border-white/10 bg-[#09090b]/95 shadow-lg backdrop-blur-xl'
+            : 'bg-gradient-to-b from-black/90 via-black/60 to-transparent'
         }`}
       >
-        {/* Top subtle sakura-violet neon hairline */}
-        <div className="h-[2px] w-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-cyan-400 opacity-85" />
-
         <div className="mx-auto flex h-16 max-w-[1920px] items-center justify-between gap-3 px-4 sm:h-20 sm:px-8 tv:px-16">
           {/* Left: Back + Brand */}
           <div className="flex items-center gap-2.5 shrink-0">
@@ -91,7 +88,7 @@ export default function AnimeShell() {
               <button
                 type="button"
                 onClick={handleBack}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-fuchsia-400/25 bg-fuchsia-500/10 text-white transition hover:border-rose-400 hover:bg-rose-500/20 active:scale-95"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition hover:border-white/35 hover:bg-white/15 active:scale-95"
                 title="Go back"
                 aria-label="Go back"
               >
@@ -102,21 +99,21 @@ export default function AnimeShell() {
             )}
 
             <Link to="/anime" className="group flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 via-fuchsia-600 to-indigo-600 shadow-[0_0_24px_rgba(244,63,94,0.45)] transition-transform duration-300 group-hover:scale-105">
-                <span className="text-sm font-black text-white">ア</span>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-narmax-red text-sm font-black text-white transition-transform duration-300 group-hover:scale-105">
+                N
               </div>
               <div className="leading-tight">
                 <span className="block text-base sm:text-lg font-black tracking-wider text-white">
-                  NARMAX <span className="bg-gradient-to-r from-rose-400 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">ANIME</span>
+                  NARMAX <span className="text-zinc-400 font-bold">ANIME</span>
                 </span>
-                <span className="hidden sm:block text-[9px] font-bold uppercase tracking-[0.28em] text-fuchsia-300/75">
-                  アニメ · Streaming Universe
+                <span className="hidden sm:block text-[9px] font-semibold uppercase tracking-[0.24em] text-zinc-400">
+                  Anime &amp; Manga
                 </span>
               </div>
             </Link>
           </div>
 
-          {/* Center: Quick Anime Search */}
+          {/* Center: Clean Anime Search */}
           <div ref={searchBoxRef} className="relative hidden md:block w-72 lg:w-96">
             <form onSubmit={handleSubmit}>
               <input
@@ -128,12 +125,12 @@ export default function AnimeShell() {
                   setSearchFocused(true);
                 }}
                 placeholder="Search anime (Frieren, Solo Leveling...)"
-                className="w-full rounded-full border border-fuchsia-400/25 bg-[#120d26]/85 py-2 pl-4 pr-10 text-xs sm:text-sm text-white outline-none transition placeholder:text-zinc-400 focus:border-rose-400 focus:bg-[#1a1236] focus:shadow-[0_0_20px_rgba(244,63,94,0.25)]"
+                className="w-full rounded-full border border-white/15 bg-white/[0.06] py-2 pl-4 pr-10 text-xs sm:text-sm text-white outline-none transition placeholder:text-zinc-400 focus:border-white/40 focus:bg-white/[0.1]"
               />
               <button
                 type="submit"
                 aria-label="Search anime"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-r from-rose-500 to-fuchsia-600 text-white transition hover:brightness-110"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-white text-black transition hover:bg-zinc-200"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="h-3.5 w-3.5">
                   <circle cx="11" cy="11" r="8" />
@@ -143,7 +140,7 @@ export default function AnimeShell() {
             </form>
 
             {searchFocused && suggest.length > 0 && (
-              <ul className="absolute left-0 right-0 top-full z-[100] mt-2 max-h-80 overflow-y-auto rounded-2xl border border-fuchsia-400/25 bg-[#0e0920]/98 p-2 shadow-2xl backdrop-blur-2xl">
+              <ul className="absolute left-0 right-0 top-full z-[100] mt-2 max-h-80 overflow-y-auto rounded-2xl border border-white/15 bg-zinc-950/98 p-2 shadow-2xl backdrop-blur-xl">
                 {suggest.map((item) => (
                   <li key={item.id}>
                     <Link
@@ -152,7 +149,7 @@ export default function AnimeShell() {
                         setSearchFocused(false);
                         setQuery('');
                       }}
-                      className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-fuchsia-500/15"
+                      className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-white/10"
                     >
                       {item.poster_path ? (
                         <img
@@ -165,7 +162,7 @@ export default function AnimeShell() {
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-bold text-white">{item.title}</p>
-                        <p className="mt-0.5 text-[10px] text-fuchsia-300/80">
+                        <p className="mt-0.5 text-[10px] text-zinc-400">
                           {item.format || 'TV'} {item.year ? `• ${item.year}` : ''}{' '}
                           {item.vote_average ? `• ★ ${item.vote_average}` : ''}
                         </p>
@@ -177,44 +174,36 @@ export default function AnimeShell() {
             )}
           </div>
 
-          {/* Right: Navigation Pills + Exit to Cinema */}
+          {/* Right: Only Anime & Manga + Exit to Main Site */}
           <div className="flex items-center gap-2 sm:gap-3">
-            <nav className="hidden xl:flex items-center gap-1 rounded-full border border-white/10 bg-[#120d26]/80 p-1 backdrop-blur-xl">
+            <nav className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] p-1 backdrop-blur-xl">
               <NavLink
                 to="/anime"
                 end
                 className={({ isActive }) =>
                   `rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                    isActive ? 'bg-gradient-to-r from-rose-500 to-fuchsia-600 text-white shadow' : 'text-zinc-300 hover:text-white'
+                    isActive ? 'bg-white text-black shadow' : 'text-zinc-300 hover:text-white'
                   }`
                 }
               >
-                Anime Hub
+                Anime
               </NavLink>
-              <Link
+              <NavLink
                 to="/manga"
-                className="rounded-full px-3.5 py-1.5 text-xs font-bold text-zinc-300 transition hover:bg-white/10 hover:text-white"
+                className={({ isActive }) =>
+                  `rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                    isActive ? 'bg-white text-black shadow' : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                  }`
+                }
               >
                 Manga
-              </Link>
-              <Link
-                to="/movies"
-                className="rounded-full px-3.5 py-1.5 text-xs font-bold text-zinc-300 transition hover:bg-white/10 hover:text-white"
-              >
-                Movies
-              </Link>
-              <Link
-                to="/tv"
-                className="rounded-full px-3.5 py-1.5 text-xs font-bold text-zinc-300 transition hover:bg-white/10 hover:text-white"
-              >
-                Shows
-              </Link>
+              </NavLink>
             </nav>
 
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-400/10 px-3.5 py-1.5 text-xs font-bold text-cyan-200 transition hover:border-cyan-300 hover:bg-cyan-400/20 hover:text-white"
-              title="Return to Main Movies & TV Website"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/35 hover:bg-white/10 hover:text-white"
+              title="Return to Main Website"
             >
               <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3m10-11v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1" />
@@ -225,7 +214,7 @@ export default function AnimeShell() {
             {user ? (
               <Link
                 to="/profile"
-                className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-fuchsia-400/35 bg-fuchsia-500/10 transition hover:border-rose-400"
+                className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-white/5 transition hover:border-white/50"
                 title={user.username}
               >
                 {user.role === 'admin' ? (
@@ -237,7 +226,7 @@ export default function AnimeShell() {
             ) : (
               <Link
                 to="/login"
-                className="rounded-full bg-gradient-to-r from-rose-500 to-fuchsia-600 px-4 py-2 text-xs font-bold text-white shadow-lg transition hover:brightness-110"
+                className="rounded-full bg-narmax-red px-4 py-2 text-xs font-bold text-white transition hover:bg-red-700"
               >
                 Sign In
               </Link>
@@ -250,25 +239,23 @@ export default function AnimeShell() {
         <Outlet />
       </main>
 
-      {/* Dedicated Anime Footer */}
-      <footer className="relative z-10 mt-16 border-t border-fuchsia-500/20 bg-[#070412]/90">
+      {/* Clean Anime Footer (Anime & Manga Only) */}
+      <footer className="relative z-10 mt-16 border-t border-white/10 bg-black/80">
         <div className="mx-auto flex max-w-[1920px] flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:px-8 sm:text-left">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-rose-500 to-fuchsia-600 text-xs font-black text-white">
-              ア
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-narmax-red text-xs font-black text-white">
+              N
             </div>
             <div>
               <p className="text-sm font-black tracking-wider text-white">NARMAX ANIME</p>
-              <p className="text-xs text-zinc-400">Dedicated HLS Anime Experience · 30,000+ Titles</p>
+              <p className="text-xs text-zinc-400">Anime &amp; Manga · Clean Streaming Experience</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-semibold text-zinc-300">
-            <Link to="/anime" className="hover:text-rose-400 transition">Anime Hub</Link>
-            <Link to="/manga" className="hover:text-rose-400 transition">Manga Reader</Link>
-            <Link to="/movies" className="hover:text-cyan-300 transition">Movies</Link>
-            <Link to="/tv" className="hover:text-cyan-300 transition">TV Shows</Link>
-            <Link to="/" className="hover:text-white transition">Back to Main Site</Link>
+            <Link to="/anime" className="hover:text-white transition">Anime</Link>
+            <Link to="/manga" className="hover:text-white transition">Manga</Link>
+            <Link to="/" className="hover:text-white transition">Main Site</Link>
           </div>
         </div>
       </footer>
@@ -278,7 +265,7 @@ export default function AnimeShell() {
           type="button"
           onClick={scrollToTop}
           aria-label="Back to top"
-          className="fixed bottom-6 right-5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-fuchsia-400/35 bg-[#120d26]/90 text-white shadow-xl backdrop-blur-md transition hover:scale-105 hover:border-rose-400"
+          className="fixed bottom-6 right-5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-zinc-900/90 text-white shadow-xl backdrop-blur-md transition hover:scale-105 hover:border-white/40"
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />

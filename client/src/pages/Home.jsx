@@ -191,24 +191,23 @@ export default function Home() {
         {/* Browse by Provider Row */}
         <BrowseByProvider />
 
-        {/* Dedicated Anime & Manga Portals */}
+        {/* Clean Anime & Manga Portals */}
         <div className="mx-auto grid max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] gap-4 px-4 pb-4 sm:grid-cols-2 sm:px-10 md:px-16 tv:px-24">
           <Link
             to="/anime"
-            className="group relative overflow-hidden rounded-2xl border border-fuchsia-400/25 bg-gradient-to-r from-[#1a0b2e] via-[#120926] to-[#080514] p-6 transition hover:border-rose-400/70 hover:shadow-[0_12px_40px_rgba(244,63,94,0.25)]"
+            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition hover:border-white/25 hover:bg-white/[0.06]"
           >
-            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-rose-500/20 blur-2xl transition group-hover:bg-rose-500/35" />
-            <div className="relative flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-4">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-rose-300">
-                  アニメ · Dedicated UI
+                <span className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-zinc-300">
+                  Anime Hub
                 </span>
                 <h3 className="mt-2 text-xl sm:text-2xl font-black text-white">Enter NARMAX Anime</h3>
-                <p className="mt-1 text-xs sm:text-sm text-zinc-300">
+                <p className="mt-1 text-xs sm:text-sm text-zinc-400">
                   Stream 30,000+ anime in our custom HLS Player with Sub/Dub &amp; Quality selector.
                 </p>
               </div>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-rose-500 to-fuchsia-600 text-lg font-black text-white shadow-lg transition group-hover:translate-x-1">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-lg font-black text-black transition group-hover:translate-x-1">
                 →
               </span>
             </div>
@@ -216,20 +215,19 @@ export default function Home() {
 
           <Link
             to="/manga"
-            className="group relative overflow-hidden rounded-2xl border border-cyan-400/25 bg-gradient-to-r from-[#071828] via-[#091224] to-[#050812] p-6 transition hover:border-cyan-400/70 hover:shadow-[0_12px_40px_rgba(34,211,238,0.2)]"
+            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition hover:border-white/25 hover:bg-white/[0.06]"
           >
-            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-cyan-500/15 blur-2xl transition group-hover:bg-cyan-500/30" />
-            <div className="relative flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-4">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-cyan-300">
+                <span className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-zinc-300">
                   Manga Reader
                 </span>
                 <h3 className="mt-2 text-xl sm:text-2xl font-black text-white">Read Manga &amp; Manhwa</h3>
-                <p className="mt-1 text-xs sm:text-sm text-zinc-300">
+                <p className="mt-1 text-xs sm:text-sm text-zinc-400">
                   Vertical scroll &amp; single-page reader across WeebCentral, MangaPill &amp; MangaDex.
                 </p>
               </div>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 text-lg font-black text-black shadow-lg transition group-hover:translate-x-1">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-lg font-black text-black transition group-hover:translate-x-1">
                 →
               </span>
             </div>
