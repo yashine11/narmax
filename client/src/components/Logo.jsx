@@ -1,10 +1,14 @@
-import { memo } from 'react';
+import { memo, useId } from 'react';
 
 /**
  * Brand Logo component featuring the Crown King Shield Emblem
- * with distinct gold crown, white face & beard, and black moustache.
+ * dusted with winter snow caps and subtle frost highlights.
  */
 function Logo({ className = 'h-9 w-9', withBackground = true, ...props }) {
+  const uid = useId();
+  const goldId = `narmax-gold-${uid}`;
+  const snowId = `narmax-snow-${uid}`;
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -15,15 +19,30 @@ function Logo({ className = 'h-9 w-9', withBackground = true, ...props }) {
       {...props}
     >
       <defs>
-        <linearGradient id="narmax-gold" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={goldId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#E0B653" />
           <stop offset="50%" stopColor="#D4A94C" />
           <stop offset="100%" stopColor="#C99C3F" />
         </linearGradient>
+        <linearGradient id={snowId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="68%" stopColor="#F2F8FF" />
+          <stop offset="100%" stopColor="#CBE4FF" />
+        </linearGradient>
       </defs>
 
-      {/* Dark rounded background plate */}
-      {withBackground && <rect width="2000" height="2000" rx="360" fill="#000000" />}
+      {/* Dark winter rounded background plate */}
+      {withBackground && <rect width="2000" height="2000" rx="360" fill="#060b12" />}
+
+      {/* Ambient falling snow dots on plate */}
+      <g opacity="0.88" fill="#FFFFFF">
+        <circle cx="340" cy="340" r="24" opacity="0.7" />
+        <circle cx="1680" cy="290" r="22" opacity="0.75" />
+        <circle cx="290" cy="1080" r="18" opacity="0.5" />
+        <circle cx="1710" cy="960" r="20" opacity="0.55" />
+        <circle cx="420" cy="1620" r="20" opacity="0.6" />
+        <circle cx="1590" cy="1600" r="24" opacity="0.65" />
+      </g>
 
       {/* Crown + Shield */}
       <g>
@@ -47,7 +66,7 @@ function Logo({ className = 'h-9 w-9', withBackground = true, ...props }) {
           L532 870 L536 866 L653 831 L751 810
           L848 796 L972 788 L1098 790 L1221 802
           L1342 825 L1402 841 Z"
-          fill="url(#narmax-gold)"
+          fill={`url(#${goldId})`}
           fillRule="evenodd"
         />
 
@@ -79,7 +98,7 @@ function Logo({ className = 'h-9 w-9', withBackground = true, ...props }) {
 
           M1003 529 L1039 598 L1004 669
           L1001 668 L967 602 Z"
-          fill="url(#narmax-gold)"
+          fill={`url(#${goldId})`}
           fillRule="evenodd"
         />
 
@@ -142,8 +161,58 @@ function Logo({ className = 'h-9 w-9', withBackground = true, ...props }) {
           L934 1285 L963 1258 L982 1249 Z"
           fill="#FFFFFF"
         />
+
+        {/* Snow caps resting on the Crown peaks & valleys */}
+        <g fill={`url(#${snowId})`}>
+          {/* Center crown peak snow */}
+          <path d="M1003 266 C1038 266, 1084 358, 1134 446 C1150 474, 1138 514, 1106 508 C1084 504, 1076 476, 1054 484 C1034 491, 1030 532, 1004 532 C978 532, 974 492, 952 486 C930 480, 920 510, 896 504 C866 496, 862 464, 882 434 C926 368, 968 266, 1003 266 Z" />
+
+          {/* Left crown peak snow */}
+          <path d="M498 334 C534 328, 594 404, 650 472 C666 492, 654 528, 624 524 C600 521, 592 490, 568 498 C546 505, 540 554, 514 550 C486 546, 488 450, 488 368 C488 346, 490 335, 498 334 Z" />
+
+          {/* Right crown peak snow */}
+          <path d="M1504 334 C1514 336, 1516 350, 1516 376 C1516 456, 1514 544, 1488 548 C1462 552, 1456 506, 1434 498 C1410 490, 1400 520, 1376 522 C1346 524, 1336 490, 1354 468 C1408 402, 1468 328, 1504 334 Z" />
+
+          {/* Left crown saddle snow drift */}
+          <path d="M684 514 C724 534, 770 536, 816 512 C834 503, 848 524, 834 546 C816 574, 780 584, 744 582 C706 580, 672 560, 666 534 C662 518, 672 508, 684 514 Z" />
+
+          {/* Right crown saddle snow drift */}
+          <path d="M1186 512 C1232 536, 1278 534, 1318 514 C1330 508, 1340 518, 1336 534 C1330 560, 1296 580, 1258 582 C1222 584, 1186 574, 1168 546 C1154 524, 1168 503, 1186 512 Z" />
+
+          {/* Frost rim resting along crown base */}
+          <path d="M518 764 C688 712, 850 694, 1004 694 C1156 694, 1318 712, 1484 764 C1496 768, 1492 788, 1476 786 C1318 744, 1158 726, 1004 726 C850 726, 688 744, 526 786 C510 788, 506 768, 518 764 Z" opacity="0.92" />
+        </g>
       </g>
     </svg>
+  );
+}
+
+export function SnowyBrandText({ className = 'text-xl sm:text-2xl tv:text-3xl' }) {
+  return (
+    <span className={`relative inline-flex items-center font-black tracking-wider select-none ${className}`}>
+      {/* Layered snow cap resting along the top of NARMAX */}
+      <svg
+        viewBox="0 0 180 28"
+        fill="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-[0.22em] -left-[0.04em] w-[104%] h-[0.52em] drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]"
+        preserveAspectRatio="none"
+      >
+        <path
+          d="M2 14 C8 5, 22 4, 34 10 C42 14, 48 5, 62 6 C74 7, 82 14, 94 11 C106 8, 114 4, 128 8 C138 11, 146 5, 160 6 C170 7, 177 11, 178 15 C179 18, 173 20, 168 18 C163 16, 160 24, 155 23 C150 22, 148 15, 138 16 C128 17, 124 25, 118 23 C112 21, 110 15, 98 16 C86 17, 80 22, 74 20 C68 18, 64 14, 52 16 C40 18, 36 24, 30 22 C24 20, 22 15, 12 17 C6 18, 1 17, 2 14 Z"
+          fill="#FFFFFF"
+        />
+        <path
+          d="M6 15 C24 12, 46 13, 66 15 C92 17, 118 14, 144 16 C158 17, 170 16, 175 15"
+          stroke="#CFE6FF"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          opacity="0.85"
+        />
+      </svg>
+      <span className="text-white drop-shadow-[0_1px_6px_rgba(203,228,255,0.22)]">NAR</span>
+      <span className="text-[#e50914] drop-shadow-[0_1px_6px_rgba(229,9,20,0.25)]">MAX</span>
+    </span>
   );
 }
 

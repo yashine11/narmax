@@ -3,7 +3,7 @@ import { Link, Outlet } from 'react-router-dom';
 import Navbar from './Navbar.jsx';
 import AdSlot from './AdSlot.jsx';
 import RouteLoadingBar from './RouteLoadingBar.jsx';
-import Logo from './Logo.jsx';
+import Logo, { SnowyBrandText } from './Logo.jsx';
 
 export default function Layout() {
   const [showTopBtn, setShowTopBtn] = useState(false);
@@ -39,8 +39,8 @@ export default function Layout() {
         <div className="mx-auto grid max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] grid-cols-1 gap-6 px-4 py-10 sm:grid-cols-2 sm:px-8 lg:grid-cols-4 tv:gap-12 tv:px-12">
           <div>
             <div className="flex items-center gap-2.5">
-              <Logo className="h-7 w-7 tv:h-9 tv:w-9 rounded-md drop-shadow-[0_0_10px_rgba(224,182,83,0.3)]" />
-              <p className="text-sm tv:text-lg font-black tracking-[0.2em] text-narmax-red">NARMAX</p>
+              <Logo className="h-7 w-7 tv:h-9 tv:w-9 rounded-md drop-shadow-[0_2px_8px_rgba(203,228,255,0.2)]" />
+              <SnowyBrandText className="text-sm tv:text-lg tracking-[0.2em]" />
             </div>
             <p className="mt-3 text-sm tv:text-base text-zinc-400">Streaming-first cinematic interface inspired by modern OTT platforms.</p>
           </div>

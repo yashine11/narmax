@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import api from '../api/client.js';
 import HeroCarousel from '../components/HeroCarousel.jsx';
 import NewYear2027Banner from '../components/NewYear2027Banner.jsx';
@@ -188,49 +187,6 @@ export default function Home() {
 
         {/* Browse by Provider Row */}
         <BrowseByProvider />
-
-        {/* Clean Anime & Manga Portals */}
-        <div className="mx-auto grid max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] gap-4 px-4 pb-4 sm:grid-cols-2 sm:px-10 md:px-16 tv:px-24">
-          <Link
-            to="/anime"
-            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition hover:border-white/25 hover:bg-white/[0.06]"
-          >
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <span className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-zinc-300">
-                  Anime Hub
-                </span>
-                <h3 className="mt-2 text-xl sm:text-2xl font-black text-white">Enter NARMAX Anime</h3>
-                <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-                  Stream 30,000+ anime in our custom HLS Player with Sub/Dub &amp; Quality selector.
-                </p>
-              </div>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-lg font-black text-black transition group-hover:translate-x-1">
-                →
-              </span>
-            </div>
-          </Link>
-
-          <Link
-            to="/manga"
-            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition hover:border-white/25 hover:bg-white/[0.06]"
-          >
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <span className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-zinc-300">
-                  Manga Reader
-                </span>
-                <h3 className="mt-2 text-xl sm:text-2xl font-black text-white">Read Manga &amp; Manhwa</h3>
-                <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-                  Vertical scroll &amp; single-page reader across WeebCentral, MangaPill &amp; MangaDex.
-                </p>
-              </div>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-lg font-black text-black transition group-hover:translate-x-1">
-                →
-              </span>
-            </div>
-          </Link>
-        </div>
 
         <Row title="Trending Now" movies={data.trending} large />
         <Row title="Editor's Radar" movies={data.popular} />

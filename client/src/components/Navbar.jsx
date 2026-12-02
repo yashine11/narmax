@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../api/client.js';
 import AdminAvatar from './AdminAvatar.jsx';
-import Logo from './Logo.jsx';
+import Logo, { SnowyBrandText } from './Logo.jsx';
 import { useSmartBack } from '../hooks/useSmartBack.js';
 
 
@@ -300,10 +300,8 @@ export default function Navbar() {
               className="group flex shrink-0 items-center gap-2.5 transition hover:opacity-95"
               onClick={() => setMobileMenuOpen(false)}
             >
-              <Logo className="h-8 w-8 sm:h-9 sm:w-9 tv:h-12 tv:w-12 rounded-lg drop-shadow-[0_0_12px_rgba(224,182,83,0.35)] transition-transform duration-300 group-hover:scale-105" />
-              <span className="text-xl font-black tracking-wider text-white sm:text-2xl tv:text-3xl">
-                NAR<span className="text-[#e50914]">MAX</span>
-              </span>
+              <Logo className="h-8 w-8 sm:h-9 sm:w-9 tv:h-12 tv:w-12 rounded-lg drop-shadow-[0_2px_10px_rgba(203,228,255,0.22)] transition-transform duration-300 group-hover:scale-105" />
+              <SnowyBrandText className="text-xl sm:text-2xl tv:text-3xl" />
             </Link>
           </div>
 
@@ -620,10 +618,8 @@ export default function Navbar() {
             {/* Drawer header */}
             <div className="flex h-16 items-center justify-between px-5">
               <div className="flex items-center gap-2.5">
-                <Logo className="h-7 w-7 rounded-lg drop-shadow-[0_0_10px_rgba(224,182,83,0.35)]" />
-                <span className="text-xl font-black tracking-tight text-white">
-                  NAR<span className="text-narmax-red">MAX</span>
-                </span>
+                <Logo className="h-7 w-7 rounded-lg drop-shadow-[0_2px_8px_rgba(203,228,255,0.22)]" />
+                <SnowyBrandText className="text-xl tracking-tight" />
               </div>
               <button
                 type="button"
