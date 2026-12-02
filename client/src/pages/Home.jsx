@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '../api/client.js';
 import HeroCarousel from '../components/HeroCarousel.jsx';
 import MovieGridCard from '../components/MovieGridCard.jsx';
 import Row from '../components/Row.jsx';
 import BrowseByProvider from '../components/BrowseByProvider.jsx';
 import SkeletonHome from '../components/SkeletonHome.jsx';
+import ScrollArrows from '../components/ScrollArrows.jsx';
+import { useHorizontalScroll } from '../hooks/useHorizontalScroll.js';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
@@ -12,75 +14,30 @@ import { Helmet } from 'react-helmet-async';
 import AdSlot from '../components/AdSlot.jsx';
 
 function ContinueWatchingRow({ items }) {
-  const railRef = useRef(null);
   const { cardStyle } = usePreferences() || {};
   const isLandscape = cardStyle === 'backdrops';
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-
-  const checkScroll = () => {
-    if (!railRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = railRef.current;
-    setCanScrollLeft(scrollLeft > 10);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
-  };
-
-  useEffect(() => {
-    checkScroll();
-    const el = railRef.current;
-    if (!el) return;
-    el.addEventListener('scroll', checkScroll, { passive: true });
-    window.addEventListener('resize', checkScroll);
-    return () => {
-      el.removeEventListener('scroll', checkScroll);
-      window.removeEventListener('resize', checkScroll);
-    };
-  }, [items]);
-
-  const scroll = (direction) => {
-    if (!railRef.current) return;
-    const distance = isLandscape ? 900 : 700;
-    railRef.current.scrollBy({ left: direction * distance, behavior: 'smooth' });
-  };
+  const { railRef, canScrollLeft, canScrollRight, scroll, handleFocusCapture } = useHorizontalScroll([items, isLandscape]);
 
   if (!items?.length) return null;
 
   return (
     <section className="mb-10 sm:mb-14">
-      <div className="mx-auto mb-4 flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-end justify-between gap-4 px-4 sm:px-10 tv:px-24">
+      <div className="mx-auto mb-4 flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-end justify-between gap-4 px-4 sm:px-10 md:px-16 tv:px-24">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-200">For you</p>
           <h2 className="mt-2 text-2xl font-black text-white sm:text-3xl 3xl:text-4xl">Continue Watching</h2>
         </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            aria-label="Scroll left"
-            disabled={!canScrollLeft}
-            onClick={() => scroll(-1)}
-            className="flex h-10 w-10 3xl:h-12 3xl:w-12 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white backdrop-blur-md transition-all duration-200 hover:border-cyan-400/60 hover:bg-zinc-900 hover:scale-105 active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:border-white/15 disabled:hover:bg-black/80"
-          >
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            aria-label="Scroll right"
-            disabled={!canScrollRight}
-            onClick={() => scroll(1)}
-            className="flex h-10 w-10 3xl:h-12 3xl:w-12 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white backdrop-blur-md transition-all duration-200 hover:border-cyan-400/60 hover:bg-zinc-900 hover:scale-105 active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:border-white/15 disabled:hover:bg-black/80"
-          >
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
+        <ScrollArrows
+          canScrollLeft={canScrollLeft}
+          canScrollRight={canScrollRight}
+          onScroll={(dir) => scroll(dir, isLandscape ? 900 : 700)}
+        />
       </div>
 
       <div
         ref={railRef}
-        className="premium-row-scroll no-scrollbar mx-auto flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] gap-3 sm:gap-4 overflow-x-auto px-4 sm:px-10 tv:px-24"
+        onFocusCapture={handleFocusCapture}
+        className="premium-row-scroll no-scrollbar mx-auto flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] gap-3 sm:gap-4 overflow-x-auto px-4 sm:px-10 md:px-16 tv:px-24"
         style={{
           paddingTop: isLandscape ? '6.5rem' : '5rem',
           paddingBottom: isLandscape ? '7rem' : '5rem',
@@ -98,7 +55,7 @@ function ContinueWatchingRow({ items }) {
           return (
             <div
               key={`${mediaType}:${item.id}`}
-              className={`relative z-[1] shrink-0 snap-start transition-all hover:z-[99] ${
+              className={`relative z-[1] shrink-0 snap-start transition-all hover:z-[99] focus-within:z-[99] ${
                 isLandscape
                   ? 'w-[250px] sm:w-[340px] md:w-[380px] lg:w-[420px] 3xl:w-[480px] tv:w-[540px]'
                   : 'w-[140px] sm:w-[176px] md:w-[192px] 3xl:w-[230px] tv:w-[260px]'
@@ -126,17 +83,32 @@ export default function Home() {
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
+  const [retrying, setRetrying] = useState(false);
   const [continueWatching, setContinueWatching] = useState([]);
 
-  useEffect(() => {
+  const loadHome = useCallback((isRetry = false) => {
+    if (isRetry) {
+      setRetrying(true);
+      setErr(null);
+    }
     api
       .get('/api/tmdb/home')
-      .then((r) => setData(r.data))
+      .then((r) => {
+        setData(r.data);
+        setErr(null);
+      })
       .catch((e) => {
-        setErr(e.response?.data?.message || 'Failed to load');
+        setErr(e.response?.data?.message || 'Unable to connect to the catalog server.');
         toast.error('Could not load catalog');
+      })
+      .finally(() => {
+        setRetrying(false);
       });
   }, []);
+
+  useEffect(() => {
+    loadHome(false);
+  }, [loadHome]);
 
   useEffect(() => {
     if (!user) {
@@ -176,7 +148,23 @@ export default function Home() {
   const hasContinueWatching = continueWatching.length > 0;
 
   if (err && !data) {
-    return <div className="min-h-[50vh] flex items-center justify-center px-4 text-zinc-400">{err}</div>;
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center px-4 py-16">
+        <div className="glass-panel max-w-md rounded-3xl p-8 text-center shadow-2xl">
+          <p className="text-xs font-black uppercase tracking-[0.25em] text-narmax-red">Connection Issue</p>
+          <h1 className="mt-3 text-2xl font-black text-white">Catalog Unavailable</h1>
+          <p className="mt-2 text-sm text-zinc-400">{err}</p>
+          <button
+            type="button"
+            onClick={() => loadHome(true)}
+            disabled={retrying}
+            className="mt-6 rounded-full bg-narmax-red px-6 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
+          >
+            {retrying ? 'Retrying...' : 'Retry Loading'}
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (!data) return <SkeletonHome />;
@@ -189,23 +177,23 @@ export default function Home() {
       </Helmet>
       <HeroCarousel />
       <div className="relative z-10 space-y-4 pt-12 pb-20 sm:pt-16">
-        <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 pb-6 sm:px-10 tv:px-24">
-          <AdSlot 
-            format="homeHero" 
-            slotId="home-hero-ad" 
-            className="!border-solid !border-white/10 bg-gradient-to-r from-black/80 via-white/[0.05] to-black/80 shadow-[0_8px_40px_rgba(0,0,0,0.8)] backdrop-blur-md" 
+        <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 pb-6 sm:px-10 md:px-16 tv:px-24">
+          <AdSlot
+            format="homeHero"
+            slotId="home-hero-ad"
+            className="!border-solid !border-white/10 bg-gradient-to-r from-black/80 via-white/[0.05] to-black/80 shadow-[0_8px_40px_rgba(0,0,0,0.8)] backdrop-blur-md"
           />
         </div>
 
         {hasContinueWatching && <ContinueWatchingRow items={continueWatching} />}
-        
-        {/* Cinejoy Browse by Provider Row */}
+
+        {/* Browse by Provider Row */}
         <BrowseByProvider />
 
         <Row title="Trending Now" movies={data.trending} large />
         <Row title="Editor's Radar" movies={data.popular} />
-        
-        <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 py-6 sm:px-10 tv:px-24">
+
+        <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 py-6 sm:px-10 md:px-16 tv:px-24">
           <AdSlot format="infeed" slotId="home-infeed-1" />
         </div>
 
@@ -214,7 +202,7 @@ export default function Home() {
           <div key={cat.genre.id}>
             <Row title={cat.genre.name} movies={cat.results} />
             {idx === 2 && (
-              <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 py-6 sm:px-10 tv:px-24">
+              <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 py-6 sm:px-10 md:px-16 tv:px-24">
                 <AdSlot format="infeed" slotId="home-infeed-2" />
               </div>
             )}

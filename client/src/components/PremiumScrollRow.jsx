@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import api from '../api/client.js';
 import MovieGridCard from './MovieGridCard.jsx';
+import ScrollArrows from './ScrollArrows.jsx';
+import { useHorizontalScroll } from '../hooks/useHorizontalScroll.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useProgress } from '../context/ProgressContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
@@ -15,11 +17,11 @@ export default function PremiumScrollRow({
   onToggleListItem,
   showListBtn,
 }) {
-  const railRef = useRef(null);
   const { user } = useAuth();
   const { getProgress } = useProgress();
   const { cardStyle } = usePreferences() || {};
   const isLandscape = cardStyle === 'backdrops';
+  const { railRef, canScrollLeft, canScrollRight, scroll, handleFocusCapture } = useHorizontalScroll([movies, isLandscape]);
   const [favTmdb, setFavTmdb] = useState(new Set());
   const useExternalFavorites = favoriteIds instanceof Set;
   const resolvedFavorites = useExternalFavorites ? favoriteIds : favTmdb;
@@ -86,42 +88,20 @@ export default function PremiumScrollRow({
     }
   };
 
-  const scroll = (direction) => {
-    if (!railRef.current) return;
-    railRef.current.scrollBy({ left: direction * 720, behavior: 'smooth' });
-  };
-
   if (!movies?.length) return null;
 
   return (
     <section className="mb-12 sm:mb-16">
-      <div className="mx-auto mb-5 flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-end justify-between gap-4 px-4 sm:px-10 tv:px-24">
+      <div className="mx-auto mb-5 flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-end justify-between gap-4 px-4 sm:px-10 md:px-16 tv:px-24">
         <div>
           <h2 className="text-[1.35rem] font-black tracking-tight text-white sm:text-[1.72rem] 3xl:text-3xl">{title}</h2>
           {subtitle && <p className="mt-1 text-sm 3xl:text-base text-zinc-400">{subtitle}</p>}
         </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            aria-label="Scroll left"
-            onClick={() => scroll(-1)}
-            className="flex h-10 w-10 3xl:h-12 3xl:w-12 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white transition hover:border-cyan-400/40 hover:bg-white/10"
-          >
-            <svg className="h-4 w-4 fill-none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            aria-label="Scroll right"
-            onClick={() => scroll(1)}
-            className="flex h-10 w-10 3xl:h-12 3xl:w-12 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white transition hover:border-cyan-400/40 hover:bg-white/10"
-          >
-            <svg className="h-4 w-4 fill-none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
+        <ScrollArrows
+          canScrollLeft={canScrollLeft}
+          canScrollRight={canScrollRight}
+          onScroll={(dir) => scroll(dir, 720)}
+        />
       </div>
 
       <div className="relative mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px]">
@@ -129,7 +109,8 @@ export default function PremiumScrollRow({
         <div className="pointer-events-none absolute inset-y-0 right-0 z-[1] hidden w-12 bg-gradient-to-l from-black to-transparent sm:block" />
         <div
           ref={railRef}
-          className="premium-row-scroll row-scroll mx-auto flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] gap-3 sm:gap-4 overflow-x-auto px-4 sm:gap-4 sm:px-10 tv:px-24"
+          onFocusCapture={handleFocusCapture}
+          className="premium-row-scroll row-scroll mx-auto flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] gap-3 sm:gap-4 overflow-x-auto px-4 sm:px-10 md:px-16 tv:px-24"
           style={{
             paddingTop: isLandscape ? '6.5rem' : '5rem',
             paddingBottom: isLandscape ? '7rem' : '5rem',
@@ -154,7 +135,7 @@ export default function PremiumScrollRow({
             return (
               <div
                 key={`${movie.id}-${title}`}
-                className={`group/item relative z-[1] shrink-0 snap-start transition-all hover:z-[99] ${
+                className={`group/item relative z-[1] shrink-0 snap-start transition-all hover:z-[99] focus-within:z-[99] ${
                   isLandscape
                     ? 'w-[250px] sm:w-[340px] md:w-[380px] lg:w-[420px] 3xl:w-[480px] tv:w-[540px]'
                     : 'w-[140px] sm:w-[176px] md:w-[192px] 3xl:w-[230px] tv:w-[260px]'

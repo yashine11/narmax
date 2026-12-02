@@ -1,69 +1,84 @@
+import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import Layout from './components/Layout.jsx';
 import KidsShell from './components/kids/KidsShell.jsx';
 import Home from './pages/Home.jsx';
-import MovieDetail from './pages/MovieDetail.jsx';
-import TvDetail from './pages/TvDetail.jsx';
-import Person from './pages/Person.jsx';
-import Search from './pages/Search.jsx';
-import Login from './pages/Login.jsx';
-import Register from './pages/Register.jsx';
-import AuthCallback from './pages/AuthCallback.jsx';
-import Profile from './pages/Profile.jsx';
-import MyList from './pages/MyList.jsx';
-import TVShowsPage from './pages/TVShowsPage.jsx';
-import MoviesBrowsePage from './pages/MoviesBrowsePage.jsx';
-import AnimeBrowsePage from './pages/AnimeBrowsePage.jsx';
-import PopularPage from './pages/PopularPage.jsx';
-import NewsPage from './pages/NewsPage.jsx';
-import NewsArticle from './pages/NewsArticle.jsx';
-import KidsGate from './pages/KidsGate.jsx';
-import KidsBrowse from './pages/KidsBrowse.jsx';
-import Admin from './pages/Admin.jsx';
-import Messages from './pages/Messages.jsx';
-import Watch from './pages/Watch.jsx';
-import NotFound from './pages/NotFound.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
+
+const MovieDetail = lazy(() => import('./pages/MovieDetail.jsx'));
+const TvDetail = lazy(() => import('./pages/TvDetail.jsx'));
+const Person = lazy(() => import('./pages/Person.jsx'));
+const Search = lazy(() => import('./pages/Search.jsx'));
+const Login = lazy(() => import('./pages/Login.jsx'));
+const Register = lazy(() => import('./pages/Register.jsx'));
+const AuthCallback = lazy(() => import('./pages/AuthCallback.jsx'));
+const Profile = lazy(() => import('./pages/Profile.jsx'));
+const MyList = lazy(() => import('./pages/MyList.jsx'));
+const TVShowsPage = lazy(() => import('./pages/TVShowsPage.jsx'));
+const MoviesBrowsePage = lazy(() => import('./pages/MoviesBrowsePage.jsx'));
+const AnimeBrowsePage = lazy(() => import('./pages/AnimeBrowsePage.jsx'));
+const PopularPage = lazy(() => import('./pages/PopularPage.jsx'));
+const NewsPage = lazy(() => import('./pages/NewsPage.jsx'));
+const NewsArticle = lazy(() => import('./pages/NewsArticle.jsx'));
+const KidsGate = lazy(() => import('./pages/KidsGate.jsx'));
+const KidsBrowse = lazy(() => import('./pages/KidsBrowse.jsx'));
+const Admin = lazy(() => import('./pages/Admin.jsx'));
+const Messages = lazy(() => import('./pages/Messages.jsx'));
+const Watch = lazy(() => import('./pages/Watch.jsx'));
+const NotFound = lazy(() => import('./pages/NotFound.jsx'));
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center bg-black/40">
+      <div className="flex flex-col items-center gap-3">
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-narmax-red" />
+        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-400">Loading</span>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
   return (
     <>
       <ScrollToTop />
-      <Routes>
-      <Route element={<Layout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/movie/:id" element={<MovieDetail />} />
-        <Route path="/tv/:id" element={<TvDetail />} />
-        <Route path="/person/:id" element={<Person />} />
-        <Route path="/search" element={<Search />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/auth/callback" element={<AuthCallback />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/my-list" element={<MyList />} />
-        <Route path="/tv" element={<TVShowsPage />} />
-        <Route path="/movies" element={<MoviesBrowsePage />} />
-        <Route path="/anime" element={<AnimeBrowsePage />} />
-        <Route path="/popular" element={<PopularPage />} />
-        <Route path="/news" element={<NewsPage />} />
-        <Route path="/news/:id" element={<NewsArticle />} />
-        <Route path="/new" element={<Navigate to="/popular" replace />} />
-        <Route path="/messages" element={<Messages />} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="*" element={<NotFound />} />
-      </Route>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/movie/:id" element={<MovieDetail />} />
+            <Route path="/tv/:id" element={<TvDetail />} />
+            <Route path="/person/:id" element={<Person />} />
+            <Route path="/search" element={<Search />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/my-list" element={<MyList />} />
+            <Route path="/tv" element={<TVShowsPage />} />
+            <Route path="/movies" element={<MoviesBrowsePage />} />
+            <Route path="/anime" element={<AnimeBrowsePage />} />
+            <Route path="/popular" element={<PopularPage />} />
+            <Route path="/news" element={<NewsPage />} />
+            <Route path="/news/:id" element={<NewsArticle />} />
+            <Route path="/new" element={<Navigate to="/popular" replace />} />
+            <Route path="/messages" element={<Messages />} />
+            <Route path="/admin" element={<Admin />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
 
-      <Route path="/kids/*" element={<KidsShell />}>
-        <Route index element={<KidsGate />} />
-        <Route path="browse" element={<KidsBrowse />} />
-        <Route path="movie/:id" element={<MovieDetail />} />
-        <Route path="watch/:id" element={<Watch />} />
-      </Route>
+          <Route path="/kids/*" element={<KidsShell />}>
+            <Route index element={<KidsGate />} />
+            <Route path="browse" element={<KidsBrowse />} />
+            <Route path="movie/:id" element={<MovieDetail />} />
+            <Route path="watch/:id" element={<Watch />} />
+          </Route>
 
-      <Route path="/watch/:id" element={<Watch />} />
-    </Routes>
-    <Analytics />
-  </>
+          <Route path="/watch/:id" element={<Watch />} />
+        </Routes>
+      </Suspense>
+      <Analytics />
+    </>
   );
 }

@@ -934,15 +934,16 @@ export default function WatchPage() {
                         Number(ep.episode_number) === Number(episode);
 
                       return (
-                        <div
+                        <button
                           key={ep.id || ep.episode_number}
+                          type="button"
                           onClick={() =>
                             navigateToEpisode({
                               season: selectedSeason,
                               episode: ep.episode_number,
                             })
                           }
-                          className={`group flex cursor-pointer gap-3 rounded-xl border p-2 transition-all duration-200 ${
+                          className={`group flex w-full cursor-pointer gap-3 rounded-xl border p-2 text-left transition-all duration-200 ${
                             isCurrent
                               ? 'border-narmax-cyan bg-narmax-cyan/10 shadow-[0_0_15px_rgba(86,207,225,0.15)]'
                               : 'border-white/5 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.06]'
@@ -1017,7 +1018,7 @@ export default function WatchPage() {
                               </p>
                             )}
                           </div>
-                        </div>
+                        </button>
                       );
                     })
                   )}

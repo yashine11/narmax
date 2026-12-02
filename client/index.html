@@ -78,8 +78,17 @@
           <span style="font-size:26px;font-weight:900;letter-spacing:2px;color:#ffffff;">NARMAX</span>
         </div>
         <div style="width:36px;height:36px;border:3px solid rgba(255,255,255,0.12);border-top-color:#e50914;border-radius:50%;animation:tv-spin 0.8s linear infinite;"></div>
-        <p style="margin-top:18px;font-size:13px;color:#94a3b8;letter-spacing:0.5px;">Loading...</p>
+        <p id="tv-boot-status" style="margin-top:18px;font-size:13px;color:#94a3b8;letter-spacing:0.5px;">Loading...</p>
+        <button id="tv-boot-retry" type="button" onclick="window.location.reload()" style="display:none;margin-top:16px;padding:10px 22px;border-radius:9999px;border:1px solid rgba(255,255,255,0.2);background:#e50914;color:#ffffff;font-weight:700;font-size:13px;cursor:pointer;">Reload Page</button>
         <style>@keyframes tv-spin{to{transform:rotate(360deg)}}</style>
+        <script>
+          setTimeout(function() {
+            var status = document.getElementById('tv-boot-status');
+            var retry = document.getElementById('tv-boot-retry');
+            if (status) status.textContent = 'Taking longer than expected...';
+            if (retry) { retry.style.display = 'inline-block'; try { retry.focus(); } catch (e) {} }
+          }, 12000);
+        </script>
       </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>

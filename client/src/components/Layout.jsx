@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import Navbar from './Navbar.jsx';
 import AdSlot from './AdSlot.jsx';
@@ -5,11 +6,33 @@ import RouteLoadingBar from './RouteLoadingBar.jsx';
 import Logo from './Logo.jsx';
 
 export default function Layout() {
+  const [showTopBtn, setShowTopBtn] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowTopBtn(window.scrollY > 650);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    try {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      window.scrollTo(0, 0);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-black">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[9999] focus:rounded-full focus:bg-narmax-cyan focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-black"
+      >
+        Skip to content
+      </a>
       <RouteLoadingBar />
       <Navbar />
-      <main className="pt-16 sm:pt-20">
+      <main id="main-content" className="pt-16 sm:pt-20">
         <Outlet />
       </main>
       <footer className="mt-16 border-t border-white/10 bg-black/85 relative z-10">
@@ -39,6 +62,7 @@ export default function Layout() {
               <Link to="/popular" className="transition hover:text-white">Popular</Link>
               <Link to="/news" className="transition hover:text-white">News</Link>
               <Link to="/my-list" className="transition hover:text-white">My List</Link>
+              <Link to="/kids" className="transition hover:text-white">Kids Mode</Link>
             </div>
           </div>
           <div>
@@ -51,6 +75,21 @@ export default function Layout() {
           </div>
         </div>
       </footer>
+
+      {/* Back to Top Button */}
+      {showTopBtn && (
+        <button
+          type="button"
+          onClick={scrollToTop}
+          aria-label="Back to top"
+          title="Back to top"
+          className="fixed bottom-24 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white shadow-xl backdrop-blur-md transition-all duration-200 hover:border-narmax-cyan hover:bg-zinc-900 hover:scale-105 active:scale-95 sm:bottom-6 sm:right-6 tv:h-14 tv:w-14"
+        >
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
+          </svg>
+        </button>
+      )}
       
       {/* Mobile Sticky Ad */}
       <div className="fixed bottom-0 left-0 right-0 z-50 flex justify-center bg-black/90 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-md sm:hidden border-t border-white/10">

@@ -110,27 +110,44 @@ export default function Navbar() {
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', onScroll);
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close mobile menu on route changes
+  // Close mobile menu and search on route changes
   useEffect(() => {
     setMobileMenuOpen(false);
     setMobileSearchOpen(false);
-  }, [navigate]);
+  }, [location.pathname]);
 
-  // ESC closes search and notifications
+  // Keyboard shortcuts: '/' opens search, 'Escape' closes overlays
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         if (notifOpen) setNotifOpen(false);
         if (searchOpen) closeSearch();
+        if (mobileMenuOpen) setMobileMenuOpen(false);
+        if (mobileSearchOpen) setMobileSearchOpen(false);
+        return;
+      }
+
+      if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const tag = (event.target?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || event.target?.isContentEditable) {
+          return;
+        }
+        event.preventDefault();
+        if (window.innerWidth >= 768) {
+          setSearchOpen(true);
+          setTimeout(() => searchInputRef.current?.focus(), 100);
+        } else {
+          setMobileSearchOpen(true);
+        }
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [searchOpen, notifOpen]);
+  }, [searchOpen, notifOpen, mobileMenuOpen, mobileSearchOpen]);
 
   useEffect(() => {
     const onClickOutside = (event) => {
@@ -302,6 +319,22 @@ export default function Navbar() {
                   {item.label}
                 </NavLink>
               ))}
+              <NavLink
+                to="/popular"
+                className={({ isActive }) =>
+                  `cine-capsule-item hidden lg:flex ${isActive ? 'cine-capsule-item-active' : ''}`
+                }
+              >
+                Popular
+              </NavLink>
+              <NavLink
+                to="/kids"
+                className={({ isActive }) =>
+                  `cine-capsule-item hidden lg:flex ${isActive ? 'cine-capsule-item-active' : ''}`
+                }
+              >
+                Kids
+              </NavLink>
 
               {/* Notification Bell (Desktop, logged-in) */}
               {user && (
@@ -542,7 +575,7 @@ export default function Navbar() {
 
         {/* Mobile Search Bar */}
         {mobileSearchOpen && (
-          <div className="border-t border-white/10 bg-black/95 px-4 py-3 sm:hidden">
+          <div className="border-t border-white/10 bg-black/95 px-4 py-3 md:hidden">
             <input
               autoFocus
               value={q}

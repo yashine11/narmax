@@ -30,6 +30,21 @@ export default defineConfig({
   build: {
     target: ['es2015', 'chrome49', 'safari10'],
     cssTarget: ['chrome49', 'safari10'],
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('react-dom') || id.includes('react-router-dom') || id.includes('/react/')) {
+              return 'react-vendor';
+            }
+            if (id.includes('axios') || id.includes('react-hot-toast') || id.includes('react-helmet-async')) {
+              return 'ui-vendor';
+            }
+          }
+          return undefined;
+        },
+      },
+    },
   },
 });
 

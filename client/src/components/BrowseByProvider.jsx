@@ -1,5 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import ScrollArrows from './ScrollArrows.jsx';
+import { useHorizontalScroll } from '../hooks/useHorizontalScroll.js';
 
 const PROVIDERS = [
   {
@@ -241,34 +243,8 @@ const PROVIDERS = [
 
 export default function BrowseByProvider() {
   const navigate = useNavigate();
-  const railRef = useRef(null);
   const [selectedProvider, setSelectedProvider] = useState(PROVIDERS[0]); // Default to Netflix
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-
-  const checkScroll = () => {
-    if (!railRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = railRef.current;
-    setCanScrollLeft(scrollLeft > 10);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
-  };
-
-  useEffect(() => {
-    checkScroll();
-    const el = railRef.current;
-    if (!el) return;
-    el.addEventListener('scroll', checkScroll, { passive: true });
-    window.addEventListener('resize', checkScroll);
-    return () => {
-      el.removeEventListener('scroll', checkScroll);
-      window.removeEventListener('resize', checkScroll);
-    };
-  }, []);
-
-  const scroll = (direction) => {
-    if (!railRef.current) return;
-    railRef.current.scrollBy({ left: direction * 550, behavior: 'smooth' });
-  };
+  const { railRef, canScrollLeft, canScrollRight, scroll, handleFocusCapture } = useHorizontalScroll([]);
 
   const handleProviderSelect = (provider) => {
     setSelectedProvider(provider);
@@ -290,36 +266,17 @@ export default function BrowseByProvider() {
           </h2>
         </div>
 
-        {/* Carousel < > Arrow Controls */}
-        <div className="flex gap-2">
-          <button
-            type="button"
-            aria-label="Scroll left"
-            disabled={!canScrollLeft}
-            onClick={() => scroll(-1)}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white backdrop-blur-md transition-all duration-200 hover:border-cyan-400/60 hover:bg-zinc-900 hover:scale-105 active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:border-white/15 disabled:hover:bg-black/80"
-          >
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            aria-label="Scroll right"
-            disabled={!canScrollRight}
-            onClick={() => scroll(1)}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white backdrop-blur-md transition-all duration-200 hover:border-cyan-400/60 hover:bg-zinc-900 hover:scale-105 active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:border-white/15 disabled:hover:bg-black/80"
-          >
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
+        <ScrollArrows
+          canScrollLeft={canScrollLeft}
+          canScrollRight={canScrollRight}
+          onScroll={(dir) => scroll(dir, 550)}
+        />
       </div>
 
       {/* Horizontal Provider Badges Rail */}
       <div
         ref={railRef}
+        onFocusCapture={handleFocusCapture}
         className="premium-row-scroll no-scrollbar flex items-center gap-3 overflow-x-auto pb-2 pt-2"
         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
       >

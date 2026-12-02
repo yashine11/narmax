@@ -92,6 +92,7 @@ export default function MovieGridCard({
 }) {
   const { user } = useAuth();
   const { cardStyle } = usePreferences() || {};
+  const [imgFailed, setImgFailed] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(false);
   const [trailerKey, setTrailerKey] = useState('');
@@ -282,10 +283,18 @@ export default function MovieGridCard({
           completed ? 'opacity-70' : ''
         }`}
       >
-        {baseImage ? (
-          <img src={isLandscape ? hoverImage : baseImage} alt="" className="h-full w-full object-cover" loading="lazy" />
+        {baseImage && !imgFailed ? (
+          <img
+            src={isLandscape ? hoverImage : baseImage}
+            alt={movie.title || movie.name || ''}
+            onError={() => setImgFailed(true)}
+            className="h-full w-full object-cover transition-transform duration-300 group-focus-within:scale-[1.03]"
+            loading="lazy"
+          />
         ) : (
-          <div className="flex h-full w-full items-center justify-center p-3 text-center text-[10px] text-zinc-500">{movie.title}</div>
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-zinc-800/80 to-zinc-950 p-3 text-center text-xs font-semibold text-zinc-300">
+            {movie.title || movie.name || 'Untitled'}
+          </div>
         )}
 
         {isLandscape && (

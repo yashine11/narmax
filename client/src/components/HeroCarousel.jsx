@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import api from '../api/client.js';
+import { useAuth } from '../context/AuthContext.jsx';
+
+const FALLBACK_BACKDROP = 'https://image.tmdb.org/t/p/w1280/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg';
 
 const FALLBACK_SLIDES = [
   {
     id: 550,
     title: 'NARMAX',
     overview: 'A cinematic destination for movies and series.',
-    backdrop_path: 'https://image.tmdb.org/t/p/w1280/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg',
+    backdrop_path: FALLBACK_BACKDROP,
     trailer_embed_bg: null,
     vote_average: 8.8,
     release_date: null,
@@ -17,20 +21,26 @@ const FALLBACK_SLIDES = [
 function slidesFromMovies(movies) {
   return (movies || []).slice(0, 8).map((movie) => ({
     id: movie.id,
-    title: movie.title,
+    title: movie.title || movie.name,
     overview: movie.overview || '',
     backdrop_path: movie.backdrop_path || null,
+    poster_path: movie.poster_path || null,
     trailer_embed_bg: null,
     vote_average: movie.vote_average,
-    release_date: movie.release_date || null,
+    release_date: movie.release_date || movie.first_air_date || null,
+    media_type: movie.media_type || 'movie',
   }));
 }
 
 export default function HeroCarousel() {
+  const { user } = useAuth();
   const [slides, setSlides] = useState([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState(0);
   const [transitioning, setTransitioning] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [inListMap, setInListMap] = useState({});
+  const [togglingList, setTogglingList] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,12 +78,28 @@ export default function HeroCarousel() {
   }, []);
 
   const slide = slides[active];
-  const subtitle = useMemo(() => {
-    if (!slide) return 'Now streaming';
-    const year = String(slide.release_date || '').slice(0, 4);
-    if (year) return `Now streaming | ${year}`;
-    return 'Now streaming';
-  }, [slide]);
+  const isTv = slide?.media_type === 'tv';
+  const slideKey = slide ? `${isTv ? 'tv' : 'movie'}:${slide.id}` : '';
+  const isInList = Boolean(slideKey && inListMap[slideKey]);
+
+  useEffect(() => {
+    if (!user || !slide?.id) return undefined;
+    if (Object.prototype.hasOwnProperty.call(inListMap, slideKey)) return undefined;
+    let cancelled = false;
+    api
+      .get('/api/user/favorite-status', {
+        params: { tmdbId: slide.id, ...(isTv ? { type: 'tv' } : {}) },
+      })
+      .then((res) => {
+        if (!cancelled) {
+          setInListMap((prev) => ({ ...prev, [slideKey]: Boolean(res.data?.movieId) }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user, slide?.id, isTv, slideKey, inListMap]);
 
   const go = useCallback(
     (direction) => {
@@ -85,16 +111,53 @@ export default function HeroCarousel() {
   );
 
   useEffect(() => {
-    if (slides.length < 2) return undefined;
-    const timer = setInterval(() => go(1), 11000);
+    if (slides.length < 2 || paused) return undefined;
+    const timer = setInterval(() => go(1), 10000);
     return () => clearInterval(timer);
-  }, [go, slides.length]);
+  }, [go, slides.length, paused]);
 
   useEffect(() => {
     if (!transitioning) return undefined;
     const timer = setTimeout(() => setTransitioning(false), 500);
     return () => clearTimeout(timer);
   }, [transitioning]);
+
+  const handleToggleMyList = async () => {
+    if (!slide?.id || togglingList) return;
+    if (!user) {
+      toast.error('Sign in to save titles to My List');
+      return;
+    }
+
+    setTogglingList(true);
+    try {
+      if (isInList) {
+        const { data: status } = await api.get('/api/user/favorite-status', {
+          params: { tmdbId: slide.id, ...(isTv ? { type: 'tv' } : {}) },
+        });
+        if (status?.movieId) {
+          await api.delete(`/api/user/favorites/${status.movieId}`);
+        }
+        setInListMap((prev) => ({ ...prev, [slideKey]: false }));
+        toast.success('Removed from My List');
+      } else {
+        await api.post('/api/user/favorites', {
+          tmdbId: slide.id,
+          title: slide.title,
+          overview: slide.overview,
+          poster_path: slide.poster_path || slide.backdrop_path,
+          vote_average: slide.vote_average,
+          ...(isTv ? { media_type: 'tv' } : {}),
+        });
+        setInListMap((prev) => ({ ...prev, [slideKey]: true }));
+        toast.success('Added to My List');
+      }
+    } catch {
+      toast.error('Could not update My List');
+    } finally {
+      setTogglingList(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -121,12 +184,35 @@ export default function HeroCarousel() {
 
   const year = String(slide.release_date || '').slice(0, 4);
   const rating = slide.vote_average ? Number(slide.vote_average).toFixed(1) : null;
+  const watchPath = isTv ? `/watch/${slide.id}?type=tv&season=1&episode=1` : `/watch/${slide.id}`;
+  const detailPath = isTv ? `/tv/${slide.id}` : `/movie/${slide.id}`;
 
   return (
-    <section className="relative min-h-[500px] w-full overflow-hidden bg-[#09090b] sm:h-[82vh] sm:min-h-[580px] 3xl:h-[85vh] 4xl:h-[88vh]">
-      {/* Background Backdrop */}
+    <section
+      className="group/hero relative min-h-[500px] w-full overflow-hidden bg-[#09090b] sm:h-[82vh] sm:min-h-[580px] 3xl:h-[85vh] 4xl:h-[88vh]"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') go(-1);
+        if (e.key === 'ArrowRight') go(1);
+      }}
+      aria-label="Featured titles"
+    >
+      {/* Background Backdrop (always render image underneath so TVs never see a black frame) */}
       <div className={`absolute inset-0 transition-opacity duration-700 ${transitioning ? 'opacity-50' : 'opacity-100'}`}>
-        {slide.trailer_embed_bg ? (
+        <img
+          src={slide.backdrop_path || FALLBACK_BACKDROP}
+          alt={slide.title || ''}
+          onError={(e) => {
+            if (e.currentTarget.src !== FALLBACK_BACKDROP) {
+              e.currentTarget.src = FALLBACK_BACKDROP;
+            }
+          }}
+          className="absolute inset-0 h-full w-full object-cover object-top"
+        />
+        {slide.trailer_embed_bg && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <iframe
               title="hero-video"
@@ -136,12 +222,6 @@ export default function HeroCarousel() {
               style={{ border: 0, objectFit: 'cover' }}
             />
           </div>
-        ) : (
-          <img
-            src={slide.backdrop_path}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover object-top"
-          />
         )}
       </div>
 
@@ -149,9 +229,40 @@ export default function HeroCarousel() {
       <div className="cine-vignette-hero pointer-events-none absolute inset-0" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#09090b] via-[#09090b]/80 to-transparent" />
 
+      {/* Prev / Next Carousel Arrows */}
+      {slides.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            aria-label="Previous featured title"
+            className="absolute left-3 top-1/2 z-20 hidden -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/80 backdrop-blur-md transition duration-200 hover:border-narmax-cyan hover:bg-black/80 hover:text-white focus:opacity-100 sm:flex sm:h-10 sm:w-10 sm:opacity-0 sm:group-hover/hero:opacity-100 tv:h-14 tv:w-14"
+          >
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => go(1)}
+            aria-label="Next featured title"
+            className="absolute right-3 top-1/2 z-20 hidden -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/80 backdrop-blur-md transition duration-200 hover:border-narmax-cyan hover:bg-black/80 hover:text-white focus:opacity-100 sm:flex sm:h-10 sm:w-10 sm:opacity-0 sm:group-hover/hero:opacity-100 tv:h-14 tv:w-14"
+          >
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </>
+      )}
+
       {/* Content Container */}
       <div className="relative z-10 mx-auto flex h-full max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] flex-col justify-end px-4 pb-10 sm:px-12 sm:pb-16 md:px-16 tv:px-24 tv:pb-24">
-        <div className="max-w-2xl 3xl:max-w-4xl animate-rise-fade">
+        <div key={slide.id} className="max-w-2xl 3xl:max-w-4xl animate-rise-fade">
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/45 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-narmax-cyan backdrop-blur-md sm:text-xs">
+            <span className="h-1.5 w-1.5 rounded-full bg-narmax-red" />
+            Featured {isTv ? 'Series' : 'Film'}
+          </div>
+
           {/* Main Title */}
           <h1 className="text-2xl xs:text-3xl font-black uppercase tracking-tight text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.9)] sm:text-5xl lg:text-6xl 3xl:text-7xl 4xl:text-8xl">
             {slide.title}
@@ -181,36 +292,46 @@ export default function HeroCarousel() {
             </p>
           )}
 
-          {/* Action Buttons: ▶ Play (Pill), + (Circle), ⓘ (Circle) */}
+          {/* Action Buttons: ▶ Play (Pill), + / ✓ (Circle), ⓘ (Circle) */}
           <div className="mt-5 sm:mt-6 flex items-center gap-3">
             <Link
-              to={`/watch/${slide.id}`}
+              to={watchPath}
               className="cine-play-pill text-sm sm:text-base 3xl:text-lg 3xl:px-8 3xl:py-3.5"
             >
-              <svg className="h-4 w-4 fill-current 3xl:h-5 3xl:w-5" viewBox="0 0 24 24">
+              <svg className="h-4 w-4 fill-current 3xl:h-5 3xl:w-5" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M8 5v14l11-7z" />
               </svg>
               Play
             </Link>
 
-            <Link
-              to={`/my-list`}
-              className="cine-icon-circle 3xl:h-12 3xl:w-12"
-              title="Add to My List"
-              aria-label="Add to List"
+            <button
+              type="button"
+              onClick={handleToggleMyList}
+              disabled={togglingList}
+              className={`cine-icon-circle 3xl:h-12 3xl:w-12 ${
+                isInList ? '!border-narmax-cyan !bg-narmax-cyan/20 !text-narmax-cyan' : ''
+              }`}
+              title={isInList ? 'Remove from My List' : 'Add to My List'}
+              aria-label={isInList ? 'Remove from My List' : 'Add to My List'}
             >
-              <svg className="h-5 w-5 3xl:h-6 3xl:w-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
-            </Link>
+              {isInList ? (
+                <svg className="h-5 w-5 3xl:h-6 3xl:w-6" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              ) : (
+                <svg className="h-5 w-5 3xl:h-6 3xl:w-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+              )}
+            </button>
 
             <Link
-              to={`/movie/${slide.id}`}
+              to={detailPath}
               className="cine-icon-circle 3xl:h-12 3xl:w-12"
               title="More Details"
               aria-label="More Details"
             >
-              <svg className="h-5 w-5 3xl:h-6 3xl:w-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <svg className="h-5 w-5 3xl:h-6 3xl:w-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 16v-4m0-4h.01" />
               </svg>
