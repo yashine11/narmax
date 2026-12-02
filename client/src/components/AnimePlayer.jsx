@@ -48,6 +48,7 @@ export default function AnimePlayer({
   const hideTimerRef = useRef(null);
   const seekAppliedRef = useRef(false);
   const suppressSyncRef = useRef(false);
+  const lastTimeSyncRef = useRef(0);
 
   const [streamIndex, setStreamIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -477,6 +478,11 @@ export default function AnimePlayer({
             setBufferedEnd(vid.buffered.end(vid.buffered.length - 1));
           }
           onProgress?.(ct, dur);
+          const nowMs = Date.now();
+          if (!suppressSyncRef.current && !guestLocked && nowMs - lastTimeSyncRef.current >= 3000) {
+            lastTimeSyncRef.current = nowMs;
+            onPlaybackSync?.(!vid.paused, ct);
+          }
         }}
         onEnded={() => {
           setPlaying(false);
@@ -620,7 +626,18 @@ export default function AnimePlayer({
 
       {guestLocked && (
         <div className="pointer-events-none absolute top-3 right-3 z-25 rounded-full border border-narmax-cyan/40 bg-black/75 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-narmax-cyan backdrop-blur-md">
-          Host controls playback
+          {playing ? 'Host controls playback' : 'Paused by Host'}
+        </div>
+      )}
+
+      {guestLocked && !playing && !loadingStream && !streamError && !buffering && (
+        <div className="pointer-events-none absolute inset-0 z-15 flex flex-col items-center justify-center bg-black/55 backdrop-blur-[2px]">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-black/80 text-white">
+            <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6">
+              <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+            </svg>
+          </div>
+          <p className="mt-2.5 text-sm font-black text-white">Paused by Host</p>
         </div>
       )}
 

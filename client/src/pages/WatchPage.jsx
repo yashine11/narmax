@@ -158,8 +158,10 @@ export default function WatchPage() {
   const { user } = useAuth();
   const [createPartyOpen, setCreatePartyOpen] = useState(false);
   const [partyHost, setPartyHost] = useState(false);
+  const [partyRoom, setPartyRoom] = useState(null);
   const isPartyGuest = Boolean(partyCode && !partyHost);
-  const [guestIframeLocked, setGuestIframeLocked] = useState(false);
+  const lastHostSyncRef = useRef({ playing: true, time: -1, sentAt: 0 });
+  const lastGuestSyncRef = useRef({ initialized: false, playing: true, time: 0 });
   const { refresh: refreshProgress, getProgress } = useProgress();
   const outlet = useOutletContext();
   const kids = outlet?.kids === true;
@@ -299,53 +301,63 @@ export default function WatchPage() {
     setPlayerDuration(fallbackDuration);
   }, [getProgress, id, resumeStorageKey, runtimeMinutes, type]);
 
-  const loadSources = useCallback(() => {
-    setPlayerReady(false);
-    setSwitching(true);
+  const loadSources = useCallback(
+    (overrideResumeAt = null, keepActiveIdx = false) => {
+      if (!id) return;
+      setSwitching(true);
+      setPlayerReady(false);
+      setPlayerStatus('idle');
 
-    let preferredLanguage = 'en';
-    try {
-      const savedPrefs = JSON.parse(window.localStorage.getItem('narmax:watch-preferences') || '{}');
-      if (savedPrefs?.preferredLanguage) {
-        preferredLanguage = String(savedPrefs.preferredLanguage).toLowerCase();
-      }
-    } catch {
-      preferredLanguage = 'en';
-    }
-
-    const fallbackDuration = Math.max(60, runtimeMinutes * 60);
-    const percentResume =
-      watchPercentRef.current >= WATCHED_THRESHOLD ? 0 : clampSeconds((watchPercentRef.current / 100) * fallbackDuration);
-    const localResume = readLocalResumeSeconds(resumeStorageKey);
-    const resumeAt = Math.max(localResume, percentResume);
-
-    api
-      .get('/api/stream/embed', {
-        params: {
-          tmdbId: id,
-          type,
-          season,
-          episode,
-          imdbId: meta?.imdb_id || undefined,
-          resumeAt: resumeAt > 0 ? resumeAt : undefined,
-          ds_lang: preferredLanguage,
-        },
-      })
-      .then((response) => {
-        const nextSources = response.data.sources || [];
-        setSources(nextSources);
-        setActiveIdx(0);
-        if (nextSources.length === 0) {
-          setSwitching(false);
-          toast.error('No playable sources found');
+      let preferredLanguage = 'en';
+      try {
+        const savedPrefs = JSON.parse(window.localStorage.getItem('narmax:watch-preferences') || '{}');
+        if (savedPrefs?.preferredLanguage) {
+          preferredLanguage = String(savedPrefs.preferredLanguage).toLowerCase();
         }
-      })
-      .catch(() => {
-        setSources([]);
-        setSwitching(false);
-        toast.error('Could not resolve player');
-      });
-  }, [episode, id, meta?.imdb_id, resumeStorageKey, runtimeMinutes, season, type]);
+      } catch {
+        preferredLanguage = 'en';
+      }
+
+      const fallbackDuration = Math.max(60, runtimeMinutes * 60);
+      const percentResume =
+        watchPercentRef.current >= WATCHED_THRESHOLD ? 0 : clampSeconds((watchPercentRef.current / 100) * fallbackDuration);
+      const localResume = readLocalResumeSeconds(resumeStorageKey);
+      const resumeAt =
+        overrideResumeAt !== null && overrideResumeAt !== undefined
+          ? Math.max(0, Math.floor(Number(overrideResumeAt) || 0))
+          : Math.max(localResume, percentResume);
+
+      api
+        .get('/api/stream/embed', {
+          params: {
+            tmdbId: id,
+            type,
+            season,
+            episode,
+            imdbId: meta?.imdb_id || undefined,
+            resumeAt: resumeAt > 0 ? resumeAt : undefined,
+            ds_lang: preferredLanguage,
+          },
+        })
+        .then((response) => {
+          const nextSources = response.data.sources || [];
+          setSources(nextSources);
+          if (!keepActiveIdx) {
+            setActiveIdx(0);
+          }
+          if (nextSources.length === 0) {
+            setSwitching(false);
+            toast.error('No playable sources found');
+          }
+        })
+        .catch(() => {
+          setSources([]);
+          setSwitching(false);
+          toast.error('Could not resolve player');
+        });
+    },
+    [episode, id, meta?.imdb_id, resumeStorageKey, runtimeMinutes, season, type]
+  );
 
   useEffect(() => {
     loadSources();
@@ -360,10 +372,16 @@ export default function WatchPage() {
       setPlayerStatus('idle');
       setActiveIdx(nextIndex);
       if (partyCode && partyHost) {
-        api.post(`/api/watch-party/${partyCode}/sync`, { serverIdx: nextIndex }).catch(() => {});
+        api
+          .post(`/api/watch-party/${partyCode}/sync`, {
+            serverIdx: nextIndex,
+            playbackTime: playerSeconds,
+            isPlaying: playerStatus !== 'paused',
+          })
+          .catch(() => {});
       }
     },
-    [activeIdx, isPartyGuest, partyCode, partyHost, sources.length]
+    [activeIdx, isPartyGuest, partyCode, partyHost, playerSeconds, playerStatus, sources.length]
   );
 
   const tryNextSource = useCallback(() => {
@@ -379,7 +397,6 @@ export default function WatchPage() {
     if (!activeSource) return;
     setSwitching(true);
     setPlayerReady(false);
-    setGuestIframeLocked(false);
     const current = activeIdx;
     setActiveIdx(-1);
     setTimeout(() => setActiveIdx(current), 100);
@@ -438,12 +455,11 @@ export default function WatchPage() {
       setSwitching(true);
       setPlayerReady(false);
       setPlayerStatus('idle');
-      setGuestIframeLocked(false);
       autoAdvanceRef.current = false;
       const partySuffix = partyCode ? `&party=${encodeURIComponent(partyCode)}` : '';
       navigate(`/watch/${id}?type=tv&season=${target.season}&episode=${target.episode}${partySuffix}`, { replace: true });
       if (partyCode && partyHost) {
-        api.post(`/api/watch-party/${partyCode}/sync`, { season: target.season, episode: target.episode }).catch(() => {});
+        api.post(`/api/watch-party/${partyCode}/sync`, { season: target.season, episode: target.episode, playbackTime: 0, isPlaying: true }).catch(() => {});
       }
     },
     [id, isPartyGuest, navigate, partyCode, partyHost]
@@ -452,42 +468,96 @@ export default function WatchPage() {
   const handlePartyRoomUpdate = useCallback(
     (room, isHostFlag) => {
       setPartyHost(Boolean(isHostFlag));
+      setPartyRoom(room || null);
       if (!room || isHostFlag) {
-        setGuestIframeLocked(false);
         return;
       }
+
       if (type === 'tv' && (Number(room.season) !== season || Number(room.episode) !== episode)) {
         navigateToEpisode({ season: room.season, episode: room.episode }, true);
         return;
       }
-      if (Number.isFinite(room.server_idx) && room.server_idx !== activeIdx && room.server_idx < sources.length) {
-        setSwitching(true);
-        setPlayerReady(false);
-        setGuestIframeLocked(false);
+
+      const prev = lastGuestSyncRef.current;
+      const nextTime = Math.max(0, Math.floor(Number(room.playback_time) || 0));
+      const nextPlaying = Boolean(room.is_playing);
+      const serverChanged =
+        Number.isFinite(room.server_idx) && room.server_idx !== activeIdx && room.server_idx < sources.length;
+
+      if (serverChanged) {
         setActiveIdx(room.server_idx);
+        loadSources(nextTime, true);
+        lastGuestSyncRef.current = { initialized: true, playing: nextPlaying, time: nextTime };
+        return;
       }
+
+      if (!prev.initialized) {
+        lastGuestSyncRef.current = { initialized: true, playing: nextPlaying, time: nextTime };
+        if (nextPlaying && nextTime > 5) {
+          loadSources(nextTime, true);
+        }
+        return;
+      }
+
+      // Host resumed playback after pausing -> reload Guest stream at Host's exact timestamp
+      if (!prev.playing && nextPlaying) {
+        loadSources(nextTime, true);
+      } else if (nextPlaying && Math.abs(nextTime - prev.time) >= 12) {
+        // Host jumped/seeked significantly -> resync Guest to Host's position
+        loadSources(nextTime, true);
+      }
+
+      lastGuestSyncRef.current = { initialized: true, playing: nextPlaying, time: nextTime };
     },
-    [activeIdx, episode, navigateToEpisode, season, sources.length, type]
+    [activeIdx, episode, loadSources, navigateToEpisode, season, sources.length, type]
   );
 
   const handleExitParty = useCallback(() => {
     setPartyHost(false);
+    setPartyRoom(null);
+    lastGuestSyncRef.current = { initialized: false, playing: true, time: 0 };
     const nextUrl = type === 'tv' ? `/watch/${id}?type=tv&season=${season}&episode=${episode}` : `/watch/${id}`;
     navigate(nextUrl, { replace: true });
   }, [episode, id, navigate, season, type]);
 
-  const handleManualPartySync = useCallback(() => {
+  const handleHostTogglePlayPause = useCallback(() => {
     if (!partyCode || !partyHost) return;
+    const nextPlaying = partyRoom ? !partyRoom.is_playing : false;
+    lastHostSyncRef.current = { playing: nextPlaying, time: playerSeconds, sentAt: Date.now() };
+    setPartyRoom((prev) => (prev ? { ...prev, is_playing: nextPlaying, playback_time: playerSeconds } : prev));
     api
       .post(`/api/watch-party/${partyCode}/sync`, {
         season,
         episode,
         serverIdx: activeIdx,
         playbackTime: playerSeconds,
+        isPlaying: nextPlaying,
       })
-      .then(() => toast.success('Synced party!'))
+      .then((res) => {
+        if (res.data?.room) setPartyRoom(res.data.room);
+        toast.success(nextPlaying ? 'Resumed for everyone' : 'Paused for everyone');
+      })
       .catch(() => {});
-  }, [activeIdx, episode, partyCode, partyHost, playerSeconds, season]);
+  }, [activeIdx, episode, partyCode, partyHost, partyRoom, playerSeconds, season]);
+
+  const handleManualPartySync = useCallback(() => {
+    if (!partyCode || !partyHost) return;
+    const isPlayingNow = partyRoom ? Boolean(partyRoom.is_playing) : playerStatus !== 'paused';
+    lastHostSyncRef.current = { playing: isPlayingNow, time: playerSeconds, sentAt: Date.now() };
+    api
+      .post(`/api/watch-party/${partyCode}/sync`, {
+        season,
+        episode,
+        serverIdx: activeIdx,
+        playbackTime: playerSeconds,
+        isPlaying: isPlayingNow,
+      })
+      .then((res) => {
+        if (res.data?.room) setPartyRoom(res.data.room);
+        toast.success('Synced party!');
+      })
+      .catch(() => {});
+  }, [activeIdx, episode, partyCode, partyHost, partyRoom, playerSeconds, playerStatus, season]);
 
   useEffect(() => {
     autoAdvanceRef.current = false;
@@ -535,6 +605,31 @@ export default function WatchPage() {
         saveProgress(nextPercent, shouldForceSave);
       }
 
+      // Broadcast Host's live play/pause/seek events to Watch Together guests
+      if (partyCode && partyHost && parsed.status !== 'error') {
+        const isPlayingNow = parsed.status !== 'paused' && parsed.status !== 'completed';
+        const prev = lastHostSyncRef.current;
+        const now = Date.now();
+        const shouldSync =
+          parsed.status === 'paused' && prev.playing !== false ||
+          parsed.status === 'seeked' ||
+          (isPlayingNow && (prev.playing === false || Math.abs(currentSeconds - prev.time) >= 4 || now - prev.sentAt >= 4000));
+
+        if (shouldSync) {
+          lastHostSyncRef.current = { playing: isPlayingNow, time: currentSeconds, sentAt: now };
+          setPartyRoom((r) => (r ? { ...r, is_playing: isPlayingNow, playback_time: currentSeconds } : r));
+          api
+            .post(`/api/watch-party/${partyCode}/sync`, {
+              season,
+              episode,
+              serverIdx: activeIdx,
+              playbackTime: currentSeconds,
+              isPlaying: isPlayingNow,
+            })
+            .catch(() => {});
+        }
+      }
+
       if (parsed.status === 'completed') {
         clearLocalResume(resumeStorageKey);
         if (type === 'tv' && nextEpisodeTarget && !autoAdvanceRef.current) {
@@ -551,9 +646,12 @@ export default function WatchPage() {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [
+    activeIdx,
     episode,
     navigateToEpisode,
     nextEpisodeTarget,
+    partyCode,
+    partyHost,
     resumeStorageKey,
     runtimeMinutes,
     saveProgress,
@@ -718,14 +816,41 @@ export default function WatchPage() {
                   : 'h-[56.25vw] min-h-[220px] sm:h-[66vh] xl:h-[72vh] 3xl:h-[78vh] 4xl:h-[82vh] w-full rounded-none sm:rounded-[1.6rem] border-y sm:border border-white/10 shadow-[0_24px_90px_rgba(0,0,0,0.65)]'
               }`}
             >
-              {/* Normal Embed Player Iframe */}
-              {src ? (
+              {/* Normal Embed Player Iframe (Unmounted when Host pauses for Guests so video & audio stop) */}
+              {isPartyGuest && partyRoom && !partyRoom.is_playing ? (
+                <div className="relative flex h-full w-full flex-col items-center justify-center bg-black px-6 text-center">
+                  {(meta?.backdrop_path || meta?.poster_path) && (
+                    <img
+                      src={meta.backdrop_path || meta.poster_path}
+                      alt=""
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 blur-sm"
+                    />
+                  )}
+                  <div className="relative z-10 flex flex-col items-center gap-3">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white shadow-2xl">
+                      <svg viewBox="0 0 24 24" fill="currentColor" className="h-7 w-7">
+                        <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+                      </svg>
+                    </div>
+                    <p className="text-lg sm:text-xl font-black text-white">Paused by Host</p>
+                    <p className="text-xs sm:text-sm text-zinc-300">
+                      {partyRoom.host_username || 'Host'} paused playback at{' '}
+                      <span className="font-mono font-bold text-narmax-cyan">
+                        {formatDuration(partyRoom.playback_time)}
+                      </span>
+                    </p>
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-400">
+                      Waiting for Host to resume...
+                    </p>
+                  </div>
+                </div>
+              ) : src ? (
                 <iframe
                   ref={iframeRef}
                   key={src}
                   title="player"
                   src={src}
-                  className={`h-full w-full border-0 ${isPartyGuest && guestIframeLocked ? 'pointer-events-none' : ''}`}
+                  className={`h-full w-full border-0 ${isPartyGuest ? 'pointer-events-none' : ''}`}
                   allow="autoplay; fullscreen; picture-in-picture; encrypted-media; accelerometer; gyroscope"
                   allowFullScreen
                   onLoad={handleIframeLoad}
@@ -739,27 +864,17 @@ export default function WatchPage() {
                 </div>
               )}
 
-              {/* Guest Watch Together Lock Overlay */}
-              {isPartyGuest && src && (
-                <div className="pointer-events-none absolute bottom-3 left-3 z-40 flex items-center gap-2">
-                  {!guestIframeLocked ? (
-                    <button
-                      type="button"
-                      onClick={() => setGuestIframeLocked(true)}
-                      className="pointer-events-auto rounded-full border border-narmax-cyan/40 bg-black/80 px-3 py-1 text-[11px] font-bold text-narmax-cyan backdrop-blur-md transition hover:bg-black"
-                    >
-                      Started playing? Lock controls
-                    </button>
-                  ) : (
-                    <span className="rounded-full border border-narmax-cyan/40 bg-black/80 px-3 py-1 text-[11px] font-bold text-narmax-cyan backdrop-blur-md">
-                      Host controls playback · Watch &amp; Chat
-                    </span>
-                  )}
+              {/* Guest Watch Together Default Lock Badge */}
+              {isPartyGuest && src && (!partyRoom || partyRoom.is_playing) && (
+                <div className="pointer-events-none absolute bottom-3 left-3 z-40">
+                  <span className="rounded-full border border-narmax-cyan/40 bg-black/80 px-3 py-1 text-[11px] font-bold text-narmax-cyan backdrop-blur-md">
+                    Host controls playback · Watch &amp; Chat
+                  </span>
                 </div>
               )}
 
               {/* Loading Overlay */}
-              {(switching || (src && !playerReady)) && (
+              {!(isPartyGuest && partyRoom && !partyRoom.is_playing) && (switching || (src && !playerReady)) && (
                 <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-black/80 backdrop-blur-sm">
                   <div className="h-12 w-12 animate-spin rounded-full border-2 border-narmax-red border-t-transparent" />
                   <p className="text-xs font-semibold uppercase tracking-[0.24em] text-zinc-300">
@@ -864,6 +979,28 @@ export default function WatchPage() {
                     )}
                   </div>
 
+                  {partyCode && partyHost && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleHostTogglePlayPause}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                          partyRoom && !partyRoom.is_playing
+                            ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30'
+                            : 'border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                        }`}
+                      >
+                        {partyRoom && !partyRoom.is_playing ? 'Resume for Party' : 'Pause for Party'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleManualPartySync}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-narmax-cyan/40 bg-narmax-cyan/15 px-3.5 py-1.5 text-xs font-bold text-narmax-cyan hover:bg-narmax-cyan/25"
+                      >
+                        Sync Time ({formatDuration(playerSeconds)})
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Streaming Source Selector Bar */}
