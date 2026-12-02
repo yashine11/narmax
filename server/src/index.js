@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import compression from 'compression';
 import cors from 'cors';
 import helmet from 'helmet';
 import path from 'path';
@@ -47,6 +48,14 @@ app.use(
   })
 );
 app.use(express.json({ limit: '1mb' }));
+app.use(
+  compression({
+    filter: (req, res) => {
+      if (req.path.startsWith('/api/anime/proxy')) return false;
+      return compression.filter(req, res);
+    },
+  })
+);
 
 if (!process.env.VERCEL) {
   try {
@@ -66,8 +75,11 @@ function getInitPromise() {
   return initPromise;
 }
 
-// Ensure database schema is ready on cold starts
-app.use(async (_req, _res, next) => {
+// Ensure database schema is ready on cold starts (skip blocking for catalog/stream routes)
+app.use(async (req, _res, next) => {
+  if (/^\/(api\/(tmdb|anime|manga|search|stream|health)|$)/.test(req.path)) {
+    return next();
+  }
   try {
     await getInitPromise();
     next();

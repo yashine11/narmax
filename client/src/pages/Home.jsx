@@ -2,17 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client.js';
 import HeroCarousel from '../components/HeroCarousel.jsx';
+import NewYear2027Banner from '../components/NewYear2027Banner.jsx';
 import MovieGridCard from '../components/MovieGridCard.jsx';
 import Row from '../components/Row.jsx';
 import BrowseByProvider from '../components/BrowseByProvider.jsx';
 import SkeletonHome from '../components/SkeletonHome.jsx';
 import ScrollArrows from '../components/ScrollArrows.jsx';
 import { useHorizontalScroll } from '../hooks/useHorizontalScroll.js';
+import { readFastCache, writeFastCache } from '../lib/fastCache.js';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
 import { Helmet } from 'react-helmet-async';
-import AdSlot from '../components/AdSlot.jsx';
 
 function ContinueWatchingRow({ items }) {
   const { cardStyle } = usePreferences() || {};
@@ -82,7 +83,7 @@ function ContinueWatchingRow({ items }) {
 
 export default function Home() {
   const { user } = useAuth();
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => readFastCache('narmax:cache:home'));
   const [err, setErr] = useState(null);
   const [retrying, setRetrying] = useState(false);
   const [continueWatching, setContinueWatching] = useState([]);
@@ -96,11 +97,14 @@ export default function Home() {
       .get('/api/tmdb/home')
       .then((r) => {
         setData(r.data);
+        writeFastCache('narmax:cache:home', r.data);
         setErr(null);
       })
       .catch((e) => {
-        setErr(e.response?.data?.message || 'Unable to connect to the catalog server.');
-        toast.error('Could not load catalog');
+        if (!readFastCache('narmax:cache:home')) {
+          setErr(e.response?.data?.message || 'Unable to connect to the catalog server.');
+          toast.error('Could not load catalog');
+        }
       })
       .finally(() => {
         setRetrying(false);
@@ -177,14 +181,8 @@ export default function Home() {
         <meta name="description" content="Stream popular movies, trending TV series, and anime with an immersive cinematic streaming experience on NARMAX." />
       </Helmet>
       <HeroCarousel />
-      <div className="relative z-10 space-y-4 pt-12 pb-20 sm:pt-16">
-        <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 pb-6 sm:px-10 md:px-16 tv:px-24">
-          <AdSlot
-            format="homeHero"
-            slotId="home-hero-ad"
-            className="!border-solid !border-white/10 bg-gradient-to-r from-black/80 via-white/[0.05] to-black/80 shadow-[0_8px_40px_rgba(0,0,0,0.8)] backdrop-blur-md"
-          />
-        </div>
+      <div className="relative z-10 space-y-4 pt-8 pb-20 sm:pt-12">
+        <NewYear2027Banner />
 
         {hasContinueWatching && <ContinueWatchingRow items={continueWatching} />}
 
@@ -236,20 +234,10 @@ export default function Home() {
 
         <Row title="Trending Now" movies={data.trending} large />
         <Row title="Editor's Radar" movies={data.popular} />
-
-        <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 py-6 sm:px-10 md:px-16 tv:px-24">
-          <AdSlot format="infeed" slotId="home-infeed-1" />
-        </div>
-
         <Row title="Top Rated" movies={data.topRated} />
-        {data.categories?.map((cat, idx) => (
+        {data.categories?.map((cat) => (
           <div key={cat.genre.id}>
             <Row title={cat.genre.name} movies={cat.results} />
-            {idx === 2 && (
-              <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 py-6 sm:px-10 md:px-16 tv:px-24">
-                <AdSlot format="infeed" slotId="home-infeed-2" />
-              </div>
-            )}
           </div>
         ))}
       </div>

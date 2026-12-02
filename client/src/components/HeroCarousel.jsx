@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { readFastCache, writeFastCache } from '../lib/fastCache.js';
 
 const FALLBACK_BACKDROP = 'https://image.tmdb.org/t/p/w1280/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg';
 
@@ -34,8 +35,9 @@ function slidesFromMovies(movies) {
 
 export default function HeroCarousel() {
   const { user } = useAuth();
-  const [slides, setSlides] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const initialCachedSlides = readFastCache('narmax:cache:hero');
+  const [slides, setSlides] = useState(() => initialCachedSlides || []);
+  const [loading, setLoading] = useState(() => !initialCachedSlides?.length);
   const [active, setActive] = useState(0);
   const [transitioning, setTransitioning] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -44,12 +46,19 @@ export default function HeroCarousel() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    const cachedSlides = readFastCache('narmax:cache:hero');
+    if (!cachedSlides?.length) {
+      setLoading(true);
+    }
 
-    const commit = (list) => {
+    const commit = (list, shouldCache = false) => {
       if (cancelled) return;
-      setSlides(list?.length ? list : FALLBACK_SLIDES);
+      const finalSlides = list?.length ? list : FALLBACK_SLIDES;
+      setSlides(finalSlides);
       setLoading(false);
+      if (shouldCache && list?.length) {
+        writeFastCache('narmax:cache:hero', finalSlides);
+      }
     };
 
     (async () => {
@@ -57,18 +66,20 @@ export default function HeroCarousel() {
         const response = await api.get('/api/tmdb/hero');
         const nextSlides = response.data.slides || [];
         if (nextSlides.length > 0) {
-          commit(nextSlides);
+          commit(nextSlides, true);
           return;
         }
       } catch {
         /* fallback below */
       }
 
+      if (cachedSlides?.length) return;
+
       try {
         const fallbackResponse = await api.get('/api/tmdb/home');
-        commit(slidesFromMovies(fallbackResponse.data.trending));
+        commit(slidesFromMovies(fallbackResponse.data.trending), true);
       } catch {
-        commit(FALLBACK_SLIDES);
+        commit(FALLBACK_SLIDES, false);
       }
     })();
 
@@ -205,6 +216,8 @@ export default function HeroCarousel() {
         <img
           src={slide.backdrop_path || FALLBACK_BACKDROP}
           alt={slide.title || ''}
+          fetchPriority="high"
+          decoding="async"
           onError={(e) => {
             if (e.currentTarget.src !== FALLBACK_BACKDROP) {
               e.currentTarget.src = FALLBACK_BACKDROP;

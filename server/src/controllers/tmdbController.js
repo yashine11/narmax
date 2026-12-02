@@ -73,6 +73,7 @@ export async function homeFeed(req, res) {
       })
     );
 
+    res.set('Cache-Control', 'public, max-age=120, s-maxage=300, stale-while-revalidate=600');
     return res.json({
       trending: (trending.results || []).map(mapMovie),
       popular: (popular.results || []).map(mapMovie),
@@ -539,34 +540,36 @@ export async function heroSlides(req, res) {
     }
   }
 
-  const slides = [];
-  for (const m of pool.slice(0, 12)) {
-    if (slides.length >= 8) break;
-    try {
-      const d = await getMovieDetails(m.id);
-      const trailer = findTrailer(d.videos?.results || []);
-      const key = trailer?.key;
-      slides.push({
-        id: d.id,
-        title: d.title,
-        overview: d.overview || '',
-        backdrop_path: d.backdrop_path ? `${IMG_W1280}${d.backdrop_path}` : null,
-        poster_path: d.poster_path ? `${IMG_W342}${d.poster_path}` : null,
-        vote_average: d.vote_average,
-        trailer_key: key || null,
-        trailer_embed_bg: key
-          ? `https://www.youtube.com/embed/${key}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&loop=1&playlist=${key}`
-          : null,
-      });
-    } catch {
-      slides.push(slideFromDiscoverRow(m));
-    }
-  }
+  const slides = await Promise.all(
+    pool.slice(0, 8).map(async (m) => {
+      try {
+        const d = await getMovieDetails(m.id);
+        const trailer = findTrailer(d.videos?.results || []);
+        const key = trailer?.key;
+        return {
+          id: d.id,
+          title: d.title,
+          overview: d.overview || '',
+          backdrop_path: d.backdrop_path ? `${IMG_W1280}${d.backdrop_path}` : null,
+          poster_path: d.poster_path ? `${IMG_W342}${d.poster_path}` : null,
+          vote_average: d.vote_average,
+          release_date: d.release_date || null,
+          trailer_key: key || null,
+          trailer_embed_bg: key
+            ? `https://www.youtube.com/embed/${key}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&loop=1&playlist=${key}`
+            : null,
+        };
+      } catch {
+        return slideFromDiscoverRow(m);
+      }
+    })
+  );
 
   if (!slides.length) {
     slides.push(HERO_FALLBACK_SLIDE);
   }
 
+  res.set('Cache-Control', 'public, max-age=120, s-maxage=300, stale-while-revalidate=600');
   return res.json({ year, slides });
 }
 

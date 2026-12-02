@@ -105,8 +105,12 @@ export default function Navbar() {
     }
   };
 
+  const lastMetaFetchRef = useRef(0);
   useEffect(() => {
     if (!user) return;
+    const now = Date.now();
+    if (now - lastMetaFetchRef.current < 60000) return;
+    lastMetaFetchRef.current = now;
     api.get('/api/notifications').then((r) => setNotifications(r.data.notifications || [])).catch(() => {});
     api.get('/api/messages/unread-count').then((r) => setUnreadMessagesCount(r.data.unreadCount || 0)).catch(() => {});
   }, [user, location.pathname]);

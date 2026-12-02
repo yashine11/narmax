@@ -20,6 +20,7 @@ export async function browse(req, res) {
       year,
       format,
     });
+    res.set('Cache-Control', 'public, max-age=120, s-maxage=300, stale-while-revalidate=600');
     return res.json(data);
   } catch (err) {
     console.error('manga browse error:', err.message);
@@ -31,6 +32,7 @@ export async function info(req, res) {
   try {
     const { id } = req.params;
     const data = await mangaSdkService.getMangaInfo(id);
+    res.set('Cache-Control', 'public, max-age=300, s-maxage=600, stale-while-revalidate=1200');
     return res.json(data);
   } catch (err) {
     console.error('manga info error:', err.message);

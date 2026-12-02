@@ -12,6 +12,7 @@ function resolveProxyBase(req) {
 export async function hub(_req, res) {
   try {
     const data = await animeSdkService.getAnimeHub();
+    res.set('Cache-Control', 'public, max-age=120, s-maxage=300, stale-while-revalidate=600');
     return res.json(data);
   } catch (err) {
     console.error('anime hub error:', err.message);
@@ -31,6 +32,7 @@ export async function browse(req, res) {
       year,
       format,
     });
+    res.set('Cache-Control', 'public, max-age=120, s-maxage=300, stale-while-revalidate=600');
     return res.json(data);
   } catch (err) {
     console.error('anime browse error:', err.message);
@@ -42,6 +44,7 @@ export async function info(req, res) {
   try {
     const { id } = req.params;
     const data = await animeSdkService.getAnimeInfo(id);
+    res.set('Cache-Control', 'public, max-age=300, s-maxage=600, stale-while-revalidate=1200');
     return res.json(data);
   } catch (err) {
     console.error('anime info error:', err.message);

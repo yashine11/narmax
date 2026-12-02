@@ -308,6 +308,7 @@ export default function MovieGridCard({
             onError={() => setImgFailed(true)}
             className="h-full w-full object-cover transition-transform duration-300 group-focus-within:scale-[1.03]"
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-zinc-800/80 to-zinc-950 p-3 text-center text-xs font-semibold text-zinc-300">

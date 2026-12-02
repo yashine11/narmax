@@ -5,6 +5,7 @@ import api from '../api/client.js';
 import Pagination from '../components/Pagination.jsx';
 import ScrollArrows from '../components/ScrollArrows.jsx';
 import { useHorizontalScroll } from '../hooks/useHorizontalScroll.js';
+import { readFastCache, writeFastCache } from '../lib/fastCache.js';
 
 const BROWSE_TABS = [
   { id: 'trending', label: 'Trending' },
@@ -128,7 +129,7 @@ export default function AnimeBrowsePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = String(searchParams.get('q') || '').trim();
 
-  const [hub, setHub] = useState(null);
+  const [hub, setHub] = useState(() => readFastCache('narmax:cache:anime-hub'));
   const [spotIdx, setSpotIdx] = useState(0);
 
   const [kind, setKind] = useState('trending');
@@ -155,7 +156,10 @@ export default function AnimeBrowsePage() {
     api
       .get('/api/anime/hub', { timeout: 25000 })
       .then((res) => {
-        if (!cancelled) setHub(res.data);
+        if (!cancelled) {
+          setHub(res.data);
+          writeFastCache('narmax:cache:anime-hub', res.data);
+        }
       })
       .catch(() => {});
     return () => {
