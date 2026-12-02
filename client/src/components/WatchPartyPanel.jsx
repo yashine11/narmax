@@ -87,6 +87,7 @@ export function WatchPartyCreateModal({
         season: media.season || 1,
         episode: media.episode || 1,
         serverIdx: media.serverIdx || 0,
+        playbackTime: Math.max(0, Number(media.playbackTime) || 0),
         isOpen,
         invitedUserIds: selectedUsers.map((u) => u.id),
       });
@@ -300,6 +301,7 @@ export default function WatchPartyPanel({
   const chatEndRef = useRef(null);
   const leavingRef = useRef(false);
   const pollTimerRef = useRef(null);
+  const sseConnectedRef = useRef(false);
   const isHostRef = useRef(false);
 
   useEffect(() => {
@@ -310,17 +312,29 @@ export default function WatchPartyPanel({
     isHostRef.current = isHost;
   }, [isHost]);
 
+  const applyRoomPayload = useCallback(
+    (payload, rttMs = 0) => {
+      if (!payload || leavingRef.current) return;
+      if (payload.room) setRoom(payload.room);
+      if (Array.isArray(payload.members)) setMembers(payload.members);
+      if (Array.isArray(payload.messages)) setMessages(payload.messages);
+      if (payload.isHost !== undefined) setIsHost(Boolean(payload.isHost));
+      setErrorMsg('');
+      if (payload.room) {
+        onRoomUpdate?.(payload.room, Boolean(payload.isHost), { rttMs, receivedAt: Date.now() });
+      }
+    },
+    [onRoomUpdate]
+  );
+
   const fetchState = useCallback(async () => {
     if (!partyCode || !user || leavingRef.current) return;
+    const reqStart = performance.now();
     try {
       const { data } = await api.get(`/api/watch-party/${partyCode}`);
       if (leavingRef.current) return;
-      setRoom(data.room);
-      setMembers(data.members || []);
-      setMessages(data.messages || []);
-      setIsHost(Boolean(data.isHost));
-      setErrorMsg('');
-      onRoomUpdate?.(data.room, Boolean(data.isHost));
+      const rttMs = Math.max(0, performance.now() - reqStart);
+      applyRoomPayload(data, rttMs);
     } catch (err) {
       if (leavingRef.current) return;
       const status = err.response?.status;
@@ -330,21 +344,104 @@ export default function WatchPartyPanel({
         onRoomEnded?.();
       }
     }
-  }, [partyCode, user, onRoomUpdate, onRoomEnded]);
+  }, [partyCode, user, applyRoomPayload, onRoomEnded]);
 
   useEffect(() => {
     if (!partyCode || !user) return undefined;
+    let cancelled = false;
+    let controller = null;
+    let reconnectTimer = null;
+
+    const connectSse = async () => {
+      const token = localStorage.getItem('narmax_token');
+      if (!token || cancelled || leavingRef.current) return;
+      controller = new AbortController();
+      const baseUrl = import.meta.env.VITE_API_URL || '';
+      try {
+        const resp = await fetch(`${baseUrl}/api/watch-party/${partyCode}/stream`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        if (!resp.ok || !resp.body) {
+          sseConnectedRef.current = false;
+          if (!cancelled && !leavingRef.current) {
+            reconnectTimer = window.setTimeout(connectSse, 3000);
+          }
+          return;
+        }
+
+        sseConnectedRef.current = true;
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let currentEvent = 'message';
+
+        while (!cancelled && !leavingRef.current) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            if (!line) {
+              currentEvent = 'message';
+              continue;
+            }
+            if (line.startsWith(':')) continue;
+            if (line.startsWith('event:')) {
+              currentEvent = line.slice(6).trim();
+            } else if (line.startsWith('data:')) {
+              const rawJson = line.slice(5).trim();
+              if (!rawJson) continue;
+              try {
+                const parsed = JSON.parse(rawJson);
+                if (currentEvent === 'ended') {
+                  onRoomEnded?.();
+                  return;
+                }
+                if (currentEvent === 'update') {
+                  applyRoomPayload(parsed, 20);
+                }
+              } catch {
+                /* ignore malformed frame */
+              }
+            }
+          }
+        }
+      } catch {
+        /* reconnect below unless aborted */
+      } finally {
+        sseConnectedRef.current = false;
+        if (!cancelled && !leavingRef.current) {
+          reconnectTimer = window.setTimeout(connectSse, 2000);
+        }
+      }
+    };
+
     fetchState();
+    connectSse();
+
+    // Adaptive fallback polling: fast 1s if SSE is unavailable, 4.5s heartbeat when SSE is connected
+    let tickCount = 0;
     pollTimerRef.current = window.setInterval(() => {
-      if (!document.hidden && !leavingRef.current) fetchState();
-    }, 2500);
+      if (document.hidden || leavingRef.current) return;
+      tickCount += 1;
+      if (!sseConnectedRef.current || tickCount % 4 === 0) {
+        fetchState();
+      }
+    }, 1000);
+
     return () => {
+      cancelled = true;
+      sseConnectedRef.current = false;
+      if (controller) controller.abort();
+      if (reconnectTimer) window.clearTimeout(reconnectTimer);
       if (pollTimerRef.current) {
         window.clearInterval(pollTimerRef.current);
         pollTimerRef.current = null;
       }
     };
-  }, [partyCode, user, fetchState]);
+  }, [partyCode, user, fetchState, applyRoomPayload, onRoomEnded]);
 
   // Auto-remove guest from room if they close tab or press browser Back without clicking Leave
   useEffect(() => {
@@ -531,7 +628,9 @@ export default function WatchPartyPanel({
     try {
       const { data } = await api.post(`/api/watch-party/${partyCode}/chat`, { content });
       if (data?.message) {
-        setMessages((prev) => [...prev, data.message]);
+        setMessages((prev) =>
+          prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]
+        );
       }
       setChatText('');
     } catch (err) {

@@ -143,6 +143,7 @@ router.get('/watch-party/public', watchPartyController.listPublicRooms);
 router.get('/watch-party/lobby', authenticate, watchPartyController.listRooms);
 router.get('/watch-party/search-users', authenticate, watchPartyController.searchUsers);
 router.post('/watch-party', authenticate, watchPartyController.createRoom);
+router.get('/watch-party/:code/stream', authenticate, watchPartyController.streamRoomState);
 router.get('/watch-party/:code', authenticate, watchPartyController.getRoomState);
 router.post('/watch-party/:code/invite', authenticate, watchPartyController.inviteUser);
 router.post('/watch-party/:code/remove-member', authenticate, watchPartyController.removeMember);

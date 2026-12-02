@@ -51,7 +51,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(
   compression({
     filter: (req, res) => {
-      if (req.path.startsWith('/api/anime/proxy')) return false;
+      if (req.path.startsWith('/api/anime/proxy') || req.path.endsWith('/stream')) return false;
       return compression.filter(req, res);
     },
   })

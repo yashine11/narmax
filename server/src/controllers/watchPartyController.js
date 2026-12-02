@@ -5,6 +5,35 @@ import { createNotification } from './notificationController.js';
 export const MAX_WATCH_PARTY_USERS = 4;
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const partySubscribers = new Map();
+
+function writeSseEvent(res, event, data) {
+  try {
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    if (typeof res.flush === 'function') res.flush();
+  } catch {
+    /* ignore closed socket */
+  }
+}
+
+function addPartySubscriber(code, entry) {
+  const key = String(code || '').toUpperCase();
+  if (!key) return;
+  let set = partySubscribers.get(key);
+  if (!set) {
+    set = new Set();
+    partySubscribers.set(key, set);
+  }
+  set.add(entry);
+}
+
+function removePartySubscriber(code, entry) {
+  const key = String(code || '').toUpperCase();
+  const set = partySubscribers.get(key);
+  if (!set) return;
+  set.delete(entry);
+  if (set.size === 0) partySubscribers.delete(key);
+}
 
 function generateRoomCode(length = 6) {
   let code = '';
@@ -75,7 +104,7 @@ async function getPartyMessages(partyId) {
 function computeEffectivePlaybackTime(row) {
   const base = Math.max(0, Number(row?.playback_time) || 0);
   if (!row?.is_playing || !row?.playback_updated_at) {
-    return Math.floor(base);
+    return Math.round(base * 100) / 100;
   }
   const raw = String(row.playback_updated_at).trim();
   const iso = raw.includes('T')
@@ -85,10 +114,10 @@ function computeEffectivePlaybackTime(row) {
     : `${raw.replace(' ', 'T')}Z`;
   const updatedMs = Date.parse(iso);
   if (!Number.isFinite(updatedMs)) {
-    return Math.floor(base);
+    return Math.round(base * 100) / 100;
   }
   const elapsedSec = Math.max(0, (Date.now() - updatedMs) / 1000);
-  return Math.floor(base + elapsedSec);
+  return Math.round((base + elapsedSec) * 100) / 100;
 }
 
 function formatRoom(row, memberCount = undefined) {
@@ -109,6 +138,7 @@ function formatRoom(row, memberCount = undefined) {
     server_idx: Number(row.server_idx) || 0,
     playback_time: Number(row.playback_time) || 0,
     effective_playback_time: effectiveTime,
+    server_now: Date.now(),
     is_playing: Boolean(row.is_playing),
     playback_updated_at: row.playback_updated_at,
     is_open: Boolean(row.is_open),
@@ -119,6 +149,47 @@ function formatRoom(row, memberCount = undefined) {
   };
 }
 
+async function broadcastPartyUpdate(code) {
+  const key = String(code || '').toUpperCase();
+  const subs = partySubscribers.get(key);
+  if (!subs || subs.size === 0) return;
+
+  try {
+    const party = await db
+      .prepare(
+        `SELECT wp.*, u.username as host_username, u.avatar as host_avatar
+         FROM watch_parties wp
+         JOIN users u ON u.id = wp.host_id
+         WHERE wp.code = ?`
+      )
+      .get(key);
+
+    if (!party || !party.is_active) {
+      for (const entry of subs) {
+        writeSseEvent(entry.res, 'ended', { code: key });
+      }
+      return;
+    }
+
+    const members = await getPartyMembers(party.id);
+    const activeCount = members.filter((m) => m.status === 'active').length;
+    const messages = await getPartyMessages(party.id);
+    const room = formatRoom(party, activeCount);
+
+    for (const entry of subs) {
+      writeSseEvent(entry.res, 'update', {
+        room,
+        members,
+        messages,
+        isHost: party.host_id === entry.userId,
+        maxUsers: MAX_WATCH_PARTY_USERS,
+      });
+    }
+  } catch (err) {
+    console.error('broadcastPartyUpdate error:', err);
+  }
+}
+
 export async function listPublicRooms(_req, res) {
   try {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -126,7 +197,7 @@ export async function listPublicRooms(_req, res) {
       .prepare(
         `UPDATE watch_parties
          SET is_active = 0
-         WHERE is_active = 1 AND playback_updated_at < datetime('now', '-12 hours')`
+         WHERE is_active = 1 AND datetime(playback_updated_at) < datetime('now', '-12 hours')`
       )
       .run();
     await pruneStaleGuests();
@@ -161,7 +232,7 @@ export async function listRooms(req, res) {
       .prepare(
         `UPDATE watch_parties
          SET is_active = 0
-         WHERE is_active = 1 AND playback_updated_at < datetime('now', '-12 hours')`
+         WHERE is_active = 1 AND datetime(playback_updated_at) < datetime('now', '-12 hours')`
       )
       .run();
     await pruneStaleGuests();
@@ -270,7 +341,9 @@ export async function createRoom(req, res) {
     const season = Math.max(1, Number(req.body?.season) || 1);
     const episode = Math.max(1, Number(req.body?.episode) || 1);
     const serverIdx = Math.max(0, Number(req.body?.serverIdx) || 0);
+    const playbackTime = Math.max(0, Math.round((Number(req.body?.playbackTime) || 0) * 100) / 100);
     const isOpen = req.body?.isOpen ? 1 : 0;
+    const nowIso = new Date().toISOString();
 
     if (!mediaId || !title) {
       return res.status(400).json({ message: 'Media id and title are required' });
@@ -281,10 +354,10 @@ export async function createRoom(req, res) {
     const info = await db
       .prepare(
         `INSERT INTO watch_parties
-         (code, host_id, media_type, media_id, title, poster, season, episode, server_idx, is_open)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         (code, host_id, media_type, media_id, title, poster, season, episode, server_idx, playback_time, playback_updated_at, is_open)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(code, hostId, mediaType, mediaId, title, poster, season, episode, serverIdx, isOpen);
+      .run(code, hostId, mediaType, mediaId, title, poster, season, episode, serverIdx, playbackTime, nowIso, isOpen);
 
     const partyId = Number(info.lastInsertRowid);
 
@@ -384,6 +457,7 @@ export async function getRoomState(req, res) {
         .prepare(`INSERT OR IGNORE INTO watch_party_members (party_id, user_id, role, status) VALUES (?, ?, 'guest', 'active')`)
         .run(party.id, userId);
       members = await getPartyMembers(party.id);
+      broadcastPartyUpdate(code);
     } else {
       await db
         .prepare(`UPDATE watch_party_members SET status = 'active', last_seen_at = datetime('now') WHERE party_id = ? AND user_id = ?`)
@@ -404,6 +478,80 @@ export async function getRoomState(req, res) {
   } catch (e) {
     console.error('getRoomState error:', e);
     return res.status(500).json({ message: 'Failed to load room state' });
+  }
+}
+
+export async function streamRoomState(req, res) {
+  const code = String(req.params.code || '').trim().toUpperCase();
+  if (!code) return res.status(400).json({ message: 'Room code required' });
+
+  try {
+    const party = await db
+      .prepare(
+        `SELECT wp.*, u.username as host_username, u.avatar as host_avatar
+         FROM watch_parties wp
+         JOIN users u ON u.id = wp.host_id
+         WHERE wp.code = ?`
+      )
+      .get(code);
+
+    if (!party || !party.is_active) {
+      return res.status(404).json({ message: 'Watch Together room has ended or does not exist.' });
+    }
+
+    const userId = req.user.id;
+    let members = await getPartyMembers(party.id);
+    const isAlreadyMember = members.some((m) => m.user_id === userId);
+
+    if (!isAlreadyMember && !party.is_open) {
+      return res.status(403).json({
+        message: 'This room is private. Ask the host to add you from the website.',
+      });
+    }
+    if (!isAlreadyMember && members.length >= MAX_WATCH_PARTY_USERS) {
+      return res.status(403).json({
+        message: `This Watch Together room is full (${MAX_WATCH_PARTY_USERS}/${MAX_WATCH_PARTY_USERS} users max).`,
+      });
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    const entry = { res, userId };
+    addPartySubscriber(code, entry);
+
+    const activeCount = members.filter((m) => m.status === 'active').length;
+    const messages = await getPartyMessages(party.id);
+    writeSseEvent(res, 'update', {
+      room: formatRoom(party, activeCount),
+      members,
+      messages,
+      isHost: party.host_id === userId,
+      maxUsers: MAX_WATCH_PARTY_USERS,
+    });
+
+    const keepAlive = setInterval(() => {
+      try {
+        res.write(': ping\n\n');
+        if (typeof res.flush === 'function') res.flush();
+      } catch {
+        clearInterval(keepAlive);
+        removePartySubscriber(code, entry);
+      }
+    }, 15000);
+
+    req.on('close', () => {
+      clearInterval(keepAlive);
+      removePartySubscriber(code, entry);
+    });
+  } catch (e) {
+    console.error('streamRoomState error:', e);
+    if (!res.headersSent) {
+      return res.status(500).json({ message: 'Failed to connect Watch Together stream' });
+    }
   }
 }
 
@@ -449,6 +597,7 @@ export async function inviteUser(req, res) {
     );
 
     const members = await getPartyMembers(party.id);
+    broadcastPartyUpdate(code);
     return res.json({ ok: true, members });
   } catch (e) {
     console.error('inviteUser error:', e);
@@ -477,6 +626,7 @@ export async function removeMember(req, res) {
       .run(party.id, targetUserId);
 
     const members = await getPartyMembers(party.id);
+    broadcastPartyUpdate(code);
     return res.json({ ok: true, members });
   } catch (e) {
     console.error('removeMember error:', e);
@@ -494,9 +644,10 @@ export async function updateSettings(req, res) {
     }
 
     const isOpen = req.body?.isOpen ? 1 : 0;
+    const nowIso = new Date().toISOString();
     await db
-      .prepare(`UPDATE watch_parties SET is_open = ?, playback_updated_at = datetime('now') WHERE id = ?`)
-      .run(isOpen, party.id);
+      .prepare(`UPDATE watch_parties SET is_open = ?, playback_updated_at = ? WHERE id = ?`)
+      .run(isOpen, nowIso, party.id);
 
     const updated = await db
       .prepare(
@@ -506,6 +657,7 @@ export async function updateSettings(req, res) {
          WHERE wp.id = ?`
       )
       .get(party.id);
+    broadcastPartyUpdate(code);
     return res.json({ room: formatRoom(updated) });
   } catch (e) {
     console.error('updateSettings error:', e);
@@ -527,18 +679,19 @@ export async function syncPlayback(req, res) {
     const serverIdx = req.body?.serverIdx !== undefined ? Math.max(0, Number(req.body.serverIdx) || 0) : party.server_idx;
     const playbackTime =
       req.body?.playbackTime !== undefined
-        ? Math.max(0, Number(req.body.playbackTime) || 0)
+        ? Math.max(0, Math.round((Number(req.body.playbackTime) || 0) * 100) / 100)
         : party.playback_time;
     const isPlaying =
       req.body?.isPlaying !== undefined ? (req.body.isPlaying ? 1 : 0) : party.is_playing;
+    const nowIso = new Date().toISOString();
 
     await db
       .prepare(
         `UPDATE watch_parties
-         SET season = ?, episode = ?, server_idx = ?, playback_time = ?, is_playing = ?, playback_updated_at = datetime('now')
+         SET season = ?, episode = ?, server_idx = ?, playback_time = ?, is_playing = ?, playback_updated_at = ?
          WHERE id = ?`
       )
-      .run(season, episode, serverIdx, playbackTime, isPlaying, party.id);
+      .run(season, episode, serverIdx, playbackTime, isPlaying, nowIso, party.id);
 
     const updated = await db
       .prepare(
@@ -548,6 +701,7 @@ export async function syncPlayback(req, res) {
          WHERE wp.id = ?`
       )
       .get(party.id);
+    broadcastPartyUpdate(code);
     return res.json({ room: formatRoom(updated) });
   } catch (e) {
     console.error('syncPlayback error:', e);
@@ -588,6 +742,7 @@ export async function postChat(req, res) {
       )
       .get(info.lastInsertRowid);
 
+    broadcastPartyUpdate(code);
     return res.status(201).json({ message: created });
   } catch (e) {
     console.error('postChat error:', e);
@@ -605,6 +760,7 @@ export async function endRoom(req, res) {
     }
 
     await db.prepare('UPDATE watch_parties SET is_active = 0 WHERE id = ?').run(party.id);
+    broadcastPartyUpdate(code);
     return res.json({ ok: true });
   } catch (e) {
     console.error('endRoom error:', e);

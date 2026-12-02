@@ -147,6 +147,32 @@ function clearLocalResume(key) {
   window.localStorage.removeItem(key);
 }
 
+function withSourcePlaybackTime(source, seconds) {
+  if (!source?.url) return source;
+  const sec = Math.max(0, Math.floor(Number(seconds) || 0));
+  try {
+    const u = new URL(source.url);
+    if (source.id === 'vaplayer_ru' || source.id === 'vidsrc_embed_ru') {
+      if (sec > 0) u.searchParams.set('resumeAt', String(sec));
+      else u.searchParams.delete('resumeAt');
+      return { ...source, url: u.toString() };
+    }
+    if (source.id === 'moviesapi_main' || source.id === 'vidsrc_sbs') {
+      if (sec > 0) u.searchParams.set('t', String(sec));
+      else u.searchParams.delete('t');
+      return { ...source, url: u.toString() };
+    }
+    if (source.id === 'codespecters') {
+      if (sec > 0) u.searchParams.set('progress', String(sec));
+      else u.searchParams.delete('progress');
+      return { ...source, url: u.toString() };
+    }
+    return source;
+  } catch {
+    return source;
+  }
+}
+
 export default function WatchPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
@@ -165,6 +191,13 @@ export default function WatchPage() {
   const lastGuestSyncRef = useRef({ initialized: false, playing: true, time: 0 });
   const guestClockRef = useRef(0);
   const hostClockRef = useRef(0);
+  const estimatedLoadSecRef = useRef(2.0);
+  const pendingLoadRef = useRef(null);
+  const guestSyncedAtRef = useRef(0);
+  const playerReadyRef = useRef(false);
+  const sourcesRef = useRef([]);
+  const activeIdxRef = useRef(0);
+  const [iframeReloadKey, setIframeReloadKey] = useState(0);
   const { refresh: refreshProgress, getProgress } = useProgress();
   const outlet = useOutletContext();
   const kids = outlet?.kids === true;
@@ -316,19 +349,29 @@ export default function WatchPage() {
   useEffect(() => {
     partyInitLoadedRef.current = false;
     lastGuestSyncRef.current = { initialized: false, playing: true, time: 0 };
+    pendingLoadRef.current = null;
+    guestSyncedAtRef.current = 0;
   }, [partyCode, id, season, episode]);
 
-  // Advance local playback clock 1s/sec during Watch Together so players always stay aligned even if embed omits timeupdate
+  useEffect(() => {
+    sourcesRef.current = sources;
+  }, [sources]);
+
+  useEffect(() => {
+    activeIdxRef.current = activeIdx;
+  }, [activeIdx]);
+
+  // Advance local playback clock 1s/sec only after player iframe is ready
   useEffect(() => {
     if (!partyCode || !partyRoom) return undefined;
     const timer = window.setInterval(() => {
-      if (!partyRoom.is_playing) return;
+      if (!partyRoom.is_playing || !playerReadyRef.current) return;
       if (partyHost) {
         hostClockRef.current += 1;
-        setPlayerSeconds((prev) => Math.max(prev + 1, hostClockRef.current));
+        setPlayerSeconds((prev) => Math.max(prev + 1, Math.round(hostClockRef.current)));
       } else {
         guestClockRef.current += 1;
-        setPlayerSeconds(guestClockRef.current);
+        setPlayerSeconds(Math.round(guestClockRef.current));
       }
     }, 1000);
     return () => window.clearInterval(timer);
@@ -339,6 +382,7 @@ export default function WatchPage() {
       if (!id) return;
       setSwitching(true);
       setPlayerReady(false);
+      playerReadyRef.current = false;
       setPlayerStatus('idle');
 
       let preferredLanguage = 'en';
@@ -362,6 +406,10 @@ export default function WatchPage() {
             ? 0
             : Math.max(localResume, percentResume);
 
+      if (partyCode) {
+        pendingLoadRef.current = { startedAt: performance.now(), requestedAt: resumeAt };
+      }
+
       api
         .get('/api/stream/embed', {
           params: {
@@ -376,24 +424,55 @@ export default function WatchPage() {
         })
         .then((response) => {
           const nextSources = response.data.sources || [];
+          sourcesRef.current = nextSources;
           setSources(nextSources);
           if (typeof keepActiveIdx === 'number' && keepActiveIdx >= 0 && keepActiveIdx < nextSources.length) {
+            activeIdxRef.current = keepActiveIdx;
             setActiveIdx(keepActiveIdx);
           } else if (!keepActiveIdx) {
+            activeIdxRef.current = 0;
             setActiveIdx(0);
           }
+          setIframeReloadKey((k) => k + 1);
           if (nextSources.length === 0) {
             setSwitching(false);
             toast.error('No playable sources found');
           }
         })
         .catch(() => {
+          sourcesRef.current = [];
           setSources([]);
           setSwitching(false);
           toast.error('Could not resolve player');
         });
     },
     [episode, id, meta?.imdb_id, partyCode, resumeStorageKey, runtimeMinutes, season, type]
+  );
+
+  // Instant in-place source seek when sources are already fetched (eliminates extra API RTT)
+  const applyPartyPlayback = useCallback(
+    (targetSeconds, targetServerIdx = 0) => {
+      const seekAt = Math.max(0, Math.round(Number(targetSeconds) || 0));
+      const cached = sourcesRef.current;
+      if (!cached || cached.length === 0) {
+        loadSources(seekAt, targetServerIdx);
+        return;
+      }
+      const safeIdx =
+        targetServerIdx >= 0 && targetServerIdx < cached.length ? targetServerIdx : 0;
+      const updated = cached.map((s) => withSourcePlaybackTime(s, seekAt));
+      sourcesRef.current = updated;
+      activeIdxRef.current = safeIdx;
+      pendingLoadRef.current = { startedAt: performance.now(), requestedAt: seekAt };
+      setSwitching(true);
+      setPlayerReady(false);
+      playerReadyRef.current = false;
+      setPlayerStatus('idle');
+      setSources(updated);
+      setActiveIdx(safeIdx);
+      setIframeReloadKey((k) => k + 1);
+    },
+    [loadSources]
   );
 
   useEffect(() => {
@@ -505,23 +584,25 @@ export default function WatchPage() {
   );
 
   const handlePartyRoomUpdate = useCallback(
-    (room, isHostFlag) => {
+    (room, isHostFlag, netMeta = null) => {
       setPartyHost(Boolean(isHostFlag));
       setPartyRoom(room || null);
       if (!room) return;
 
-      const effectiveTime = Math.max(
+      const rawEffective = Math.max(
         0,
-        Math.floor(Number(room.effective_playback_time ?? room.playback_time) || 0)
+        Number(room.effective_playback_time ?? room.playback_time) || 0
       );
+      const rttHalfSec = room.is_playing ? Math.min(1.5, ((netMeta?.rttMs || 0) / 2) / 1000) : 0;
+      const effectiveTime = rawEffective + rttHalfSec;
 
       // Host: ensure sources load once on join at room server/time without overriding live embed
       if (isHostFlag) {
         if (!partyInitLoadedRef.current) {
           partyInitLoadedRef.current = true;
           hostClockRef.current = effectiveTime;
-          setPlayerSeconds(effectiveTime);
-          loadSources(effectiveTime, Number(room.server_idx) || 0);
+          setPlayerSeconds(Math.round(effectiveTime));
+          loadSources(Math.round(effectiveTime), Number(room.server_idx) || 0);
         }
         return;
       }
@@ -533,51 +614,64 @@ export default function WatchPage() {
 
       const nextPlaying = Boolean(room.is_playing);
       const targetServer = Number.isFinite(room.server_idx) ? Number(room.server_idx) : 0;
+      const leadSec = nextPlaying && effectiveTime >= 1 ? estimatedLoadSecRef.current : 0;
+      const compensatedTarget = Math.max(0, Math.round(effectiveTime + leadSec));
 
-      // Guest first load: wait for partyRoom, then load Host's exact server & exact effective timestamp
+      // Guest first load: wait for partyRoom, then load Host's exact server & pre-compensated timestamp
       if (!partyInitLoadedRef.current) {
         partyInitLoadedRef.current = true;
-        guestClockRef.current = effectiveTime;
-        setPlayerSeconds(effectiveTime);
+        guestClockRef.current = compensatedTarget;
+        setPlayerSeconds(Math.round(effectiveTime));
         lastGuestSyncRef.current = { initialized: true, playing: nextPlaying, time: effectiveTime };
         if (nextPlaying) {
-          loadSources(effectiveTime, targetServer);
+          applyPartyPlayback(compensatedTarget, targetServer);
         }
         return;
       }
 
       const prev = lastGuestSyncRef.current;
-      const serverChanged = targetServer !== activeIdx && targetServer < sources.length;
+      const serverChanged =
+        targetServer !== activeIdxRef.current && targetServer < Math.max(1, sourcesRef.current.length);
 
       if (serverChanged) {
-        guestClockRef.current = effectiveTime;
-        setPlayerSeconds(effectiveTime);
-        loadSources(effectiveTime, targetServer);
+        guestClockRef.current = compensatedTarget;
+        setPlayerSeconds(Math.round(effectiveTime));
+        applyPartyPlayback(compensatedTarget, targetServer);
         lastGuestSyncRef.current = { initialized: true, playing: nextPlaying, time: effectiveTime };
         return;
       }
 
-      // Host resumed playback after pausing -> reload Guest stream at Host's exact timestamp
+      // Host resumed playback after pausing -> reload Guest stream with load-latency compensation
       if (!prev.playing && nextPlaying) {
+        guestClockRef.current = compensatedTarget;
+        setPlayerSeconds(Math.round(effectiveTime));
+        applyPartyPlayback(compensatedTarget, targetServer);
+      } else if (
+        nextPlaying &&
+        playerReadyRef.current &&
+        Date.now() - guestSyncedAtRef.current > 3000 &&
+        Math.abs(effectiveTime - guestClockRef.current) >= 4
+      ) {
+        // Host jumped/seeked or Guest drifted >= 4s -> resync Guest cleanly with load lead
+        guestClockRef.current = compensatedTarget;
+        setPlayerSeconds(Math.round(effectiveTime));
+        applyPartyPlayback(compensatedTarget, targetServer);
+      } else if (!nextPlaying) {
         guestClockRef.current = effectiveTime;
-        setPlayerSeconds(effectiveTime);
-        loadSources(effectiveTime, targetServer);
-      } else if (nextPlaying && Math.abs(effectiveTime - guestClockRef.current) >= 10) {
-        // Host jumped/seeked or Guest drifted -> resync Guest to Host's position
-        guestClockRef.current = effectiveTime;
-        setPlayerSeconds(effectiveTime);
-        loadSources(effectiveTime, targetServer);
+        setPlayerSeconds(Math.round(effectiveTime));
+        playerReadyRef.current = false;
       }
 
       lastGuestSyncRef.current = { initialized: true, playing: nextPlaying, time: effectiveTime };
     },
-    [activeIdx, episode, loadSources, navigateToEpisode, season, sources.length, type]
+    [applyPartyPlayback, episode, loadSources, navigateToEpisode, season, type]
   );
 
   const handleExitParty = useCallback(() => {
     setPartyHost(false);
     setPartyRoom(null);
     partyInitLoadedRef.current = false;
+    pendingLoadRef.current = null;
     lastGuestSyncRef.current = { initialized: false, playing: true, time: 0 };
     const nextUrl = type === 'tv' ? `/watch/${id}?type=tv&season=${season}&episode=${episode}` : `/watch/${id}`;
     navigate(nextUrl, { replace: true });
@@ -585,15 +679,26 @@ export default function WatchPage() {
 
   const handleGuestResync = useCallback(() => {
     if (!isPartyGuest || !partyRoom) return;
-    const effectiveTime = Math.max(
+    const rawEffective = Math.max(
       0,
-      Math.floor(Number(partyRoom.effective_playback_time ?? partyRoom.playback_time) || 0)
+      Number(partyRoom.effective_playback_time ?? partyRoom.playback_time) || 0
     );
-    guestClockRef.current = effectiveTime;
-    setPlayerSeconds(effectiveTime);
-    loadSources(effectiveTime, Number(partyRoom.server_idx) || 0);
-    toast.success(`Synced to Host (${formatDuration(effectiveTime)})`);
-  }, [isPartyGuest, loadSources, partyRoom]);
+    const updatedMs = partyRoom.playback_updated_at
+      ? Date.parse(String(partyRoom.playback_updated_at).replace(' ', 'T').replace(/(Z)?$/, 'Z'))
+      : NaN;
+    const liveOffset =
+      partyRoom.is_playing && Number.isFinite(updatedMs)
+        ? Math.max(0, Math.min(8, (Date.now() - updatedMs) / 1000))
+        : 0;
+    const compensated = Math.max(
+      0,
+      Math.round(rawEffective + liveOffset + (partyRoom.is_playing ? estimatedLoadSecRef.current : 0))
+    );
+    guestClockRef.current = compensated;
+    setPlayerSeconds(compensated);
+    applyPartyPlayback(compensated, Number(partyRoom.server_idx) || 0);
+    toast.success(`Synced to Host (${formatDuration(compensated)})`);
+  }, [applyPartyPlayback, isPartyGuest, partyRoom]);
 
   const handleHostTogglePlayPause = useCallback(() => {
     if (!partyCode || !partyHost) return;
@@ -656,6 +761,7 @@ export default function WatchPage() {
       }
 
       setPlayerReady(true);
+      playerReadyRef.current = true;
       setSwitching(false);
       setPlayerStatus(parsed.status);
 
@@ -669,6 +775,9 @@ export default function WatchPage() {
       if (currentSeconds >= 0) {
         if (partyCode && partyHost && currentSeconds > 0) {
           hostClockRef.current = currentSeconds;
+        } else if (partyCode && isPartyGuest && currentSeconds > 0) {
+          guestClockRef.current = currentSeconds;
+          guestSyncedAtRef.current = Date.now();
         }
         if (!partyCode || currentSeconds > 0) {
           setPlayerSeconds(currentSeconds);
@@ -692,16 +801,16 @@ export default function WatchPage() {
         saveProgress(nextPercent, shouldForceSave);
       }
 
-      // Broadcast Host's live play/pause/seek events to Watch Together guests
+      // Broadcast Host's live play/pause/seek events to Watch Together guests immediately
       if (partyCode && partyHost && parsed.status !== 'error') {
         const isPlayingNow = parsed.status !== 'paused' && parsed.status !== 'completed';
-        const syncSeconds = currentSeconds > 0 ? currentSeconds : hostClockRef.current;
+        const syncSeconds = currentSeconds > 0 ? currentSeconds : Math.round(hostClockRef.current);
         const prev = lastHostSyncRef.current;
         const now = Date.now();
         const shouldSync =
           (parsed.status === 'paused' && prev.playing !== false) ||
           parsed.status === 'seeked' ||
-          (isPlayingNow && (prev.playing === false || Math.abs(syncSeconds - prev.time) >= 4 || now - prev.sentAt >= 4000));
+          (isPlayingNow && (prev.playing === false || Math.abs(syncSeconds - prev.time) >= 1.5 || now - prev.sentAt >= 2000));
 
         if (shouldSync) {
           lastHostSyncRef.current = { playing: isPlayingNow, time: syncSeconds, sentAt: now };
@@ -798,8 +907,27 @@ export default function WatchPage() {
 
   const handleIframeLoad = useCallback(() => {
     setPlayerReady(true);
+    playerReadyRef.current = true;
     setSwitching(false);
-  }, []);
+
+    if (partyCode && pendingLoadRef.current) {
+      const { startedAt, requestedAt } = pendingLoadRef.current;
+      const actualLoadSec = (performance.now() - startedAt) / 1000;
+      if (actualLoadSec >= 0.2 && actualLoadSec <= 8) {
+        // Add ~0.8s player internal HLS init buffer on top of iframe DOM load
+        const totalLatency = Math.min(4.5, Math.max(0.8, actualLoadSec + 0.8));
+        estimatedLoadSecRef.current = estimatedLoadSecRef.current * 0.5 + totalLatency * 0.5;
+      }
+      if (partyHost) {
+        hostClockRef.current = Math.max(hostClockRef.current, requestedAt);
+      } else {
+        guestClockRef.current = requestedAt;
+        setPlayerSeconds(Math.round(requestedAt));
+        guestSyncedAtRef.current = Date.now();
+      }
+      pendingLoadRef.current = null;
+    }
+  }, [partyCode, partyHost]);
 
   // Controls auto-hide on hover over player
   const handleMouseMove = useCallback(() => {
@@ -935,7 +1063,7 @@ export default function WatchPage() {
               ) : src ? (
                 <iframe
                   ref={iframeRef}
-                  key={src}
+                  key={`${src}-${iframeReloadKey}`}
                   title="player"
                   src={src}
                   className={`h-full w-full border-0 ${isPartyGuest ? 'pointer-events-none' : ''}`}
@@ -1377,6 +1505,7 @@ export default function WatchPage() {
           season,
           episode,
           serverIdx: activeIdx,
+          playbackTime: playerSeconds,
         }}
         onCreated={(room) => {
           if (room?.code) {
