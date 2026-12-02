@@ -18,6 +18,7 @@ import * as notificationController from '../controllers/notificationController.j
 import * as castController from '../controllers/castController.js';
 import * as messageController from '../controllers/messageController.js';
 import * as animeController from '../controllers/animeController.js';
+import * as mangaController from '../controllers/mangaController.js';
 import { authenticate, optionalAuth } from '../middleware/auth.js';
 import { requireAdmin } from '../middleware/admin.js';
 import { requireKidsSession } from '../middleware/kidsAuth.js';
@@ -48,7 +49,7 @@ const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 50 });
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 200,
-  skip: (req) => /\/(tmdb|anime)\//.test(req.originalUrl || req.url || ''),
+  skip: (req) => /\/(tmdb|anime|manga)\//.test(req.originalUrl || req.url || ''),
 });
 
 const router = express.Router();
@@ -89,6 +90,11 @@ router.get('/anime/info/:id', animeController.info);
 router.get('/anime/episodes/:id', animeController.episodes);
 router.get('/anime/stream', animeController.stream);
 router.get('/anime/proxy', animeController.proxy);
+
+router.get('/manga/browse', mangaController.browse);
+router.get('/manga/info/:id', mangaController.info);
+router.get('/manga/chapters/:id', mangaController.chapters);
+router.get('/manga/read', mangaController.read);
 
 router.get('/comments/movie/:movieId', optionalAuth, commentController.list);
 router.get('/comments/tmdb/:tmdbId', optionalAuth, commentController.listByTmdb);

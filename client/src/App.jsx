@@ -21,7 +21,9 @@ const MoviesBrowsePage = lazy(() => import('./pages/MoviesBrowsePage.jsx'));
 const AnimeBrowsePage = lazy(() => import('./pages/AnimeBrowsePage.jsx'));
 const AnimeDetail = lazy(() => import('./pages/AnimeDetail.jsx'));
 const AnimeWatch = lazy(() => import('./pages/AnimeWatch.jsx'));
-const PopularPage = lazy(() => import('./pages/PopularPage.jsx'));
+const MangaBrowsePage = lazy(() => import('./pages/MangaBrowsePage.jsx'));
+const MangaDetail = lazy(() => import('./pages/MangaDetail.jsx'));
+const MangaRead = lazy(() => import('./pages/MangaRead.jsx'));
 const NewsPage = lazy(() => import('./pages/NewsPage.jsx'));
 const NewsArticle = lazy(() => import('./pages/NewsArticle.jsx'));
 const KidsGate = lazy(() => import('./pages/KidsGate.jsx'));
@@ -64,10 +66,12 @@ export default function App() {
             <Route path="/movies" element={<MoviesBrowsePage />} />
             <Route path="/anime" element={<AnimeBrowsePage />} />
             <Route path="/anime/:id" element={<AnimeDetail />} />
-            <Route path="/popular" element={<PopularPage />} />
+            <Route path="/manga" element={<MangaBrowsePage />} />
+            <Route path="/manga/:id" element={<MangaDetail />} />
+            <Route path="/popular" element={<Navigate to="/manga" replace />} />
             <Route path="/news" element={<NewsPage />} />
             <Route path="/news/:id" element={<NewsArticle />} />
-            <Route path="/new" element={<Navigate to="/popular" replace />} />
+            <Route path="/new" element={<Navigate to="/manga" replace />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
@@ -82,6 +86,7 @@ export default function App() {
 
           <Route path="/watch/:id" element={<Watch />} />
           <Route path="/anime/watch/:id" element={<AnimeWatch />} />
+          <Route path="/manga/read/:id" element={<MangaRead />} />
         </Routes>
       </Suspense>
       <Analytics />

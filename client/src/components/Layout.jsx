@@ -59,7 +59,7 @@ export default function Layout() {
           <div>
             <p className="text-xs tv:text-sm font-bold uppercase tracking-[0.22em] text-zinc-500">Discover</p>
             <div className="mt-3 flex flex-col gap-2 text-sm tv:text-base text-zinc-300">
-              <Link to="/popular" className="transition hover:text-white">Popular</Link>
+              <Link to="/manga" className="transition hover:text-white">Manga</Link>
               <Link to="/news" className="transition hover:text-white">News</Link>
               <Link to="/my-list" className="transition hover:text-white">My List</Link>
               <Link to="/liked-actors" className="transition hover:text-white">Liked Actors</Link>

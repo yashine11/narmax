@@ -110,13 +110,22 @@ export default function MovieGridCard({
 
   const effectiveLayout = layout || (cardStyle === 'backdrops' || cardStyle === 'landscape' ? 'landscape' : 'portrait');
   const isLandscape = effectiveLayout === 'landscape';
-  const href = kind === 'anime' ? `/anime/${movie.id}` : kind === 'tv' ? `/tv/${movie.id}` : `/movie/${movie.id}`;
+  const href =
+    kind === 'manga'
+      ? `/manga/${movie.id}`
+      : kind === 'anime'
+        ? `/anime/${movie.id}`
+        : kind === 'tv'
+          ? `/tv/${movie.id}`
+          : `/movie/${movie.id}`;
   const watchHref =
-    kind === 'anime'
-      ? `/anime/watch/${movie.id}?ep=1`
-      : kind === 'tv'
-        ? `/watch/${movie.id}?type=tv&season=1&episode=1`
-        : `/watch/${movie.id}`;
+    kind === 'manga'
+      ? `/manga/read/${movie.id}?ch=1`
+      : kind === 'anime'
+        ? `/anime/watch/${movie.id}?ep=1`
+        : kind === 'tv'
+          ? `/watch/${movie.id}?type=tv&season=1&episode=1`
+          : `/watch/${movie.id}`;
   const score = Number.isFinite(movie.vote_average) ? movie.vote_average.toFixed(1) : null;
   
   const baseImage = movie.poster_path || movie.backdrop_path;
@@ -147,7 +156,10 @@ export default function MovieGridCard({
     };
   }, []);
 
-  const mediaLabel = useMemo(() => (kind === 'anime' ? 'Anime' : kind === 'tv' ? 'Series' : 'Movie'), [kind]);
+  const mediaLabel = useMemo(
+    () => (kind === 'manga' ? 'Manga' : kind === 'anime' ? 'Anime' : kind === 'tv' ? 'Series' : 'Movie'),
+    [kind]
+  );
   const yearLabel = String(movie.year || movie.release_date || movie.first_air_date || '').slice(0, 4);
 
   const getPreviewEmbed = (key, muted) => {
@@ -159,7 +171,7 @@ export default function MovieGridCard({
   const previewUrl = trailerKey ? getPreviewEmbed(trailerKey, previewMuted) : '';
 
   const fetchPreview = async () => {
-    if (kind === 'anime') return;
+    if (kind === 'anime' || kind === 'manga') return;
     const key = previewKey(kind, movie.id);
     if (previewCache.has(key)) {
       setTrailerKey(previewCache.get(key));

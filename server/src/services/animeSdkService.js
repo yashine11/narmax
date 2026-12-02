@@ -24,8 +24,8 @@ const sdkCache = {
   },
 };
 
-const http = new HttpClient({ timeoutMs: 12000 });
-const anilistMeta = new AnilistMeta(http);
+export const http = new HttpClient({ timeoutMs: 12000 });
+export const anilistMeta = new AnilistMeta(http);
 
 const VIDEO_PROVIDERS = [
   { id: 'animeparadise', label: 'AnimeParadise', instance: new AnimeParadiseProvider(http) },
@@ -40,19 +40,19 @@ const PROVIDER_MAP = new Map(VIDEO_PROVIDERS.map((p) => [p.id, p]));
 
 export const ANIME_PROVIDERS_LIST = VIDEO_PROVIDERS.map(({ id, label }) => ({ id, label }));
 
-function stripHtml(text = '') {
+export function stripHtml(text = '') {
   return String(text)
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/?[^>]+(>|$)/g, '')
     .trim();
 }
 
-function numericAnilistId(urnOrId) {
+export function numericAnilistId(urnOrId) {
   const s = String(urnOrId || '');
   return s.includes(':') ? s.split(':').pop() : s;
 }
 
-function toMetaUrn(id) {
+export function toMetaUrn(id) {
   const clean = numericAnilistId(id);
   return `anilist:${clean}`;
 }
@@ -82,7 +82,7 @@ function mapAnimeCard(item) {
   };
 }
 
-async function cached(key, compute) {
+export async function cached(key, compute) {
   const hit = sdkCache.get(key);
   if (hit !== undefined) return hit;
   const value = await compute();
@@ -264,7 +264,7 @@ export async function getAnimeEpisodes(id, providerId = 'animeparadise') {
   };
 }
 
-function buildProxyUrl(proxyBase, targetUrl, hParam) {
+export function buildProxyUrl(proxyBase, targetUrl, hParam) {
   const parts = [`url=${encodeURIComponent(targetUrl)}`];
   if (hParam) parts.push(`h=${encodeURIComponent(hParam)}`);
   return `${proxyBase}?${parts.join('&')}`;
@@ -407,10 +407,14 @@ export async function handleAnimeProxy(req, res) {
 
   if (hParam) {
     try {
-      Object.assign(
-        upstreamHeaders,
-        JSON.parse(Buffer.from(hParam, 'base64').toString('utf8'))
-      );
+      const parsedHeaders = JSON.parse(Buffer.from(hParam, 'base64').toString('utf8'));
+      for (const [k, v] of Object.entries(parsedHeaders || {})) {
+        const lower = k.toLowerCase();
+        if (lower === 'host' || lower === 'connection' || lower === 'content-length' || lower === 'accept-encoding') {
+          continue;
+        }
+        upstreamHeaders[k] = v;
+      }
     } catch {
       // Ignore invalid base64 headers
     }
@@ -447,7 +451,9 @@ export async function handleAnimeProxy(req, res) {
 
   const scheme = req.headers['x-forwarded-proto']?.split(',')[0]?.trim() || req.protocol || 'http';
   const host = req.headers['x-forwarded-host'] || req.headers.host;
-  const proxyBase = `${scheme}://${host}/api/anime/proxy`;
+  const proxyBase = process.env.BACKEND_URL
+    ? `${process.env.BACKEND_URL.replace(/\/+$/, '')}/api/anime/proxy`
+    : `${scheme}://${host}/api/anime/proxy`;
 
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');

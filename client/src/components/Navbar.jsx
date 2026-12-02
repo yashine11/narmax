@@ -11,12 +11,12 @@ const NAV_LINKS = [
   { to: '/movies', label: 'Movies' },
   { to: '/tv', label: 'Shows' },
   { to: '/anime', label: 'Anime' },
+  { to: '/manga', label: 'Manga' },
   { to: '/my-list', label: 'My List' },
   { to: '/liked-actors', label: 'Liked Actors' },
 ];
 
 const MORE_LINKS = [
-  { to: '/popular', label: 'Popular' },
   { to: '/news', label: 'News' },
   { to: '/kids', label: 'Kids' },
 ];
@@ -320,14 +320,6 @@ export default function Navbar() {
                   {item.label}
                 </NavLink>
               ))}
-              <NavLink
-                to="/popular"
-                className={({ isActive }) =>
-                  `cine-capsule-item hidden lg:flex ${isActive ? 'cine-capsule-item-active' : ''}`
-                }
-              >
-                Popular
-              </NavLink>
               <NavLink
                 to="/kids"
                 className={({ isActive }) =>
