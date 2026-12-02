@@ -228,29 +228,22 @@ export default function IntroProfileGate() {
       >
         <PosterMosaicBackdrop />
 
-        {/* MBC / Shahid inspired crisp white lockup + 3 spectrum dots & white bar */}
-        <div className="relative z-10 flex items-center gap-3 sm:gap-4 animate-mbc-lockup">
-          <Logo className="h-11 w-11 sm:h-14 sm:w-14 rounded-xl shadow-[0_10px_35px_rgba(0,0,0,0.6)]" />
+        {/* Clean NARMAX-only animated logo lockup over the mosaic backdrop */}
+        <div className="relative z-10 flex flex-col items-center animate-mbc-lockup">
+          <div className="relative overflow-hidden rounded-3xl p-1.5">
+            <Logo className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl shadow-[0_14px_40px_rgba(0,0,0,0.75)]" />
+            <div
+              className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-narmax-glint"
+              aria-hidden="true"
+            />
+          </div>
 
-          <span className="text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.65)]">
-            NARMAX
+          <span className="mt-4 text-3xl sm:text-4xl font-black tracking-[0.22em] text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.65)]">
+            NAR<span className="text-[#e50914]">MAX</span>
           </span>
 
-          {/* 3 animated colored dots + L-tick white underline bar like MBC */}
-          <div className="flex flex-col items-start pt-1">
-            <div className="flex items-center gap-1.5 sm:gap-2 px-0.5">
-              <span className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 rounded-full bg-[#22c55e] animate-mbc-dot-1" />
-              <span className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 rounded-full bg-[#06b6d4] animate-mbc-dot-2" />
-              <span className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 rounded-full bg-[#0ea5e9] animate-mbc-dot-3" />
-            </div>
-            <svg
-              viewBox="0 0 64 12"
-              className="mt-1.5 h-2.5 w-11 sm:h-3 sm:w-14 text-white animate-mbc-bar drop-shadow"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M0 0 H64 V11 H56 V6 H0 Z" />
-            </svg>
+          <div className="mt-5 h-[2px] w-36 sm:w-44 overflow-hidden rounded-full bg-white/15">
+            <div className="h-full w-full rounded-full bg-white/90 animate-mbc-bar" />
           </div>
         </div>
 
