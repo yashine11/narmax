@@ -110,8 +110,13 @@ export default function MovieGridCard({
 
   const effectiveLayout = layout || (cardStyle === 'backdrops' || cardStyle === 'landscape' ? 'landscape' : 'portrait');
   const isLandscape = effectiveLayout === 'landscape';
-  const href = kind === 'tv' ? `/tv/${movie.id}` : `/movie/${movie.id}`;
-  const watchHref = kind === 'tv' ? `/watch/${movie.id}?type=tv&season=1&episode=1` : `/watch/${movie.id}`;
+  const href = kind === 'anime' ? `/anime/${movie.id}` : kind === 'tv' ? `/tv/${movie.id}` : `/movie/${movie.id}`;
+  const watchHref =
+    kind === 'anime'
+      ? `/anime/watch/${movie.id}?ep=1`
+      : kind === 'tv'
+        ? `/watch/${movie.id}?type=tv&season=1&episode=1`
+        : `/watch/${movie.id}`;
   const score = Number.isFinite(movie.vote_average) ? movie.vote_average.toFixed(1) : null;
   
   const baseImage = movie.poster_path || movie.backdrop_path;
@@ -142,8 +147,8 @@ export default function MovieGridCard({
     };
   }, []);
 
-  const mediaLabel = useMemo(() => (kind === 'tv' ? 'Series' : 'Movie'), [kind]);
-  const yearLabel = String(movie.release_date || movie.first_air_date || '').slice(0, 4);
+  const mediaLabel = useMemo(() => (kind === 'anime' ? 'Anime' : kind === 'tv' ? 'Series' : 'Movie'), [kind]);
+  const yearLabel = String(movie.year || movie.release_date || movie.first_air_date || '').slice(0, 4);
 
   const getPreviewEmbed = (key, muted) => {
     if (!key) return '';
@@ -154,6 +159,7 @@ export default function MovieGridCard({
   const previewUrl = trailerKey ? getPreviewEmbed(trailerKey, previewMuted) : '';
 
   const fetchPreview = async () => {
+    if (kind === 'anime') return;
     const key = previewKey(kind, movie.id);
     if (previewCache.has(key)) {
       setTrailerKey(previewCache.get(key));

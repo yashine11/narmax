@@ -19,6 +19,8 @@ const LikedActors = lazy(() => import('./pages/LikedActors.jsx'));
 const TVShowsPage = lazy(() => import('./pages/TVShowsPage.jsx'));
 const MoviesBrowsePage = lazy(() => import('./pages/MoviesBrowsePage.jsx'));
 const AnimeBrowsePage = lazy(() => import('./pages/AnimeBrowsePage.jsx'));
+const AnimeDetail = lazy(() => import('./pages/AnimeDetail.jsx'));
+const AnimeWatch = lazy(() => import('./pages/AnimeWatch.jsx'));
 const PopularPage = lazy(() => import('./pages/PopularPage.jsx'));
 const NewsPage = lazy(() => import('./pages/NewsPage.jsx'));
 const NewsArticle = lazy(() => import('./pages/NewsArticle.jsx'));
@@ -61,6 +63,7 @@ export default function App() {
             <Route path="/tv" element={<TVShowsPage />} />
             <Route path="/movies" element={<MoviesBrowsePage />} />
             <Route path="/anime" element={<AnimeBrowsePage />} />
+            <Route path="/anime/:id" element={<AnimeDetail />} />
             <Route path="/popular" element={<PopularPage />} />
             <Route path="/news" element={<NewsPage />} />
             <Route path="/news/:id" element={<NewsArticle />} />
@@ -78,6 +81,7 @@ export default function App() {
           </Route>
 
           <Route path="/watch/:id" element={<Watch />} />
+          <Route path="/anime/watch/:id" element={<AnimeWatch />} />
         </Routes>
       </Suspense>
       <Analytics />

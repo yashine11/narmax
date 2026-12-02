@@ -40,6 +40,9 @@ export default defineConfig({
             if (id.includes('axios') || id.includes('react-hot-toast') || id.includes('react-helmet-async')) {
               return 'ui-vendor';
             }
+            if (id.includes('hls.js')) {
+              return 'hls-vendor';
+            }
           }
           return undefined;
         },
