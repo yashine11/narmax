@@ -11,7 +11,7 @@ export default function MovieCard({ movie, large, kind = 'movie', linkPrefix = '
   return (
     <Link
       to={href}
-      className={`relative shrink-0 ${w} rounded overflow-hidden bg-zinc-900 shadow-card card-zoom group`}
+      className={`snowy-card relative shrink-0 ${w} rounded overflow-hidden bg-zinc-900 shadow-card ring-1 ring-sky-100/25 card-zoom group`}
     >
       <div className="aspect-[2/3] bg-zinc-800 relative">
         {pr?.completed && (

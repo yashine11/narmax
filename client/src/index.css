@@ -585,6 +585,47 @@ html, body {
   background-image: linear-gradient(to bottom, #0d0d11, #08080a 45%, #000000 100%);
 }
 
+/* Frosted Windowpane & Snow-Dusted Card Frame */
+.snowy-card {
+  position: relative;
+  border-color: rgba(224, 242, 254, 0.28);
+}
+
+.snowy-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    radial-gradient(120% 22% at 50% 100%, rgba(226, 242, 255, 0.26) 0%, rgba(210, 232, 255, 0.08) 48%, transparent 100%),
+    radial-gradient(28% 36% at 0% 0%, rgba(238, 247, 255, 0.22) 0%, transparent 72%),
+    radial-gradient(28% 36% at 100% 0%, rgba(238, 247, 255, 0.18) 0%, transparent 72%),
+    radial-gradient(36% 42% at 0% 100%, rgba(230, 244, 255, 0.30) 0%, transparent 74%),
+    radial-gradient(30% 34% at 100% 100%, rgba(225, 240, 255, 0.20) 0%, transparent 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 0 14px rgba(212, 235, 255, 0.24),
+    inset 0 -3px 10px rgba(230, 244, 255, 0.22);
+}
+
+.snowy-card::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 18px;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+  pointer-events: none;
+  z-index: 5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 22' preserveAspectRatio='none'%3E%3Cpath d='M0 0 L200 0 L200 7 C190 10 182 14 170 10 C158 6 148 14 134 11 C122 8 112 15 98 11 C84 7 72 13 58 9 C46 6 34 14 22 10 C12 7 5 10 0 8 Z' fill='%23ffffff' fill-opacity='0.94'/%3E%3Cpath d='M0 8 C5 10 12 7 22 10 C34 14 46 6 58 9 C72 13 84 7 98 11 C112 15 122 8 134 11 C148 14 158 6 170 10 C182 14 190 10 200 7' fill='none' stroke='%23cbe4ff' stroke-width='1.3' stroke-opacity='0.85'/%3E%3Ccircle cx='18' cy='15' r='1.2' fill='%23ffffff' fill-opacity='0.65'/%3E%3Ccircle cx='182' cy='16' r='1.1' fill='%23ffffff' fill-opacity='0.6'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

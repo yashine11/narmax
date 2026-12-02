@@ -29,7 +29,7 @@ const YEAR_OPTIONS = Array.from({ length: 35 }, (_, i) => String(CURRENT_YEAR - 
 function AnimeCard({ anime, rank }) {
   return (
     <div className="group relative flex flex-col">
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 shadow-lg transition-all duration-300 group-hover:-translate-y-1 group-hover:border-white/30">
+      <div className="snowy-card relative aspect-[2/3] w-full overflow-hidden rounded-2xl border border-sky-100/25 bg-zinc-900 shadow-lg transition-all duration-300 group-hover:-translate-y-1 group-hover:border-sky-100/50">
         <Link to={`/anime/${anime.id}`} className="block h-full w-full">
           {anime.poster_path ? (
             <img
@@ -47,7 +47,7 @@ function AnimeCard({ anime, rank }) {
         </Link>
 
         {/* Top badges */}
-        <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
+        <div className="pointer-events-none absolute top-3.5 left-2.5 right-2.5 z-10 flex items-center justify-between gap-1.5">
           <span className="rounded-md bg-black/75 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-200 ring-1 ring-white/15 backdrop-blur-md">
             {anime.format || 'TV'}
           </span>

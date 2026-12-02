@@ -297,7 +297,7 @@ export default function MovieGridCard({
       {/* Base Card (Static) */}
       <Link
         to={href}
-        className={`block h-full w-full overflow-hidden rounded-xl bg-zinc-900 ring-1 ring-white/10 transition-all duration-300 ${
+        className={`snowy-card block h-full w-full overflow-hidden rounded-xl bg-zinc-900 ring-1 ring-sky-100/25 transition-all duration-300 ${
           completed ? 'opacity-70' : ''
         }`}
       >
@@ -358,7 +358,7 @@ export default function MovieGridCard({
           willChange: 'transform',
         }}
       >
-        <div className="relative aspect-video w-full overflow-hidden rounded-t-2xl">
+        <div className="snowy-card relative aspect-video w-full overflow-hidden rounded-t-2xl">
           {showPreview && previewUrl ? (
             <div className="absolute inset-0 z-[5]">
               <iframe
