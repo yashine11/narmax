@@ -299,7 +299,7 @@ export default function SettingsDrawer({ open, onClose }) {
                 </Link>
 
                 <Link
-                  to="/profile"
+                  to="/liked-actors"
                   onClick={onClose}
                   className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 transition hover:bg-white/[0.07]"
                 >

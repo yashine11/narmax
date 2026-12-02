@@ -7,7 +7,6 @@ import MovieGridCard from '../components/MovieGridCard.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useProgress } from '../context/ProgressContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
-import { Fragment } from 'react';
 import AdSlot from '../components/AdSlot.jsx';
 import Pagination from '../components/Pagination.jsx';
 
@@ -241,17 +240,18 @@ export default function Search() {
       ) : (
         <>
           {results.length > 0 ? (
-            <div className={`grid gap-4 ${
-              isLandscape
-                ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
-                : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 3xl:grid-cols-8 4xl:grid-cols-10'
-            }`}>
-              {results.map((item, index) => {
-                const mediaType = item?.media_type === 'tv' ? 'tv' : 'movie';
-                const progress = getProgress(item.id, mediaType);
-                return (
-                  <Fragment key={`${mediaType}-${item.id}`}>
+            <>
+              <div className={`grid gap-3 sm:gap-4 ${
+                isLandscape
+                  ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
+                  : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 3xl:grid-cols-8 4xl:grid-cols-10'
+              }`}>
+                {results.map((item) => {
+                  const mediaType = item?.media_type === 'tv' ? 'tv' : 'movie';
+                  const progress = getProgress(item.id, mediaType);
+                  return (
                     <MovieGridCard
+                      key={`${mediaType}-${item.id}`}
                       movie={item}
                       kind={mediaType}
                       progress={progress?.progress_percent}
@@ -259,17 +259,15 @@ export default function Search() {
                       showListBtn={!!user}
                       inList={favItems.has(mediaKey(item))}
                       onToggleList={toggleList}
-                      layout="portrait"
                     />
-                    {index > 0 && index % 11 === 0 && (
-                      <div className="col-span-2 sm:col-span-3 md:col-span-4 lg:col-span-5 xl:col-span-6 py-4">
-                        <AdSlot format="infeed" slotId={`search-inline-${index}`} />
-                      </div>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-8">
+                <AdSlot format="infeed" slotId="search-infeed-bottom" />
+              </div>
+            </>
           ) : (
             <div className="rounded-[1.2rem] border border-white/10 bg-white/[0.03] px-6 py-16 text-center text-zinc-400">
               <p className="text-lg font-medium text-zinc-300">No results found</p>

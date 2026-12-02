@@ -15,6 +15,7 @@ const Register = lazy(() => import('./pages/Register.jsx'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const MyList = lazy(() => import('./pages/MyList.jsx'));
+const LikedActors = lazy(() => import('./pages/LikedActors.jsx'));
 const TVShowsPage = lazy(() => import('./pages/TVShowsPage.jsx'));
 const MoviesBrowsePage = lazy(() => import('./pages/MoviesBrowsePage.jsx'));
 const AnimeBrowsePage = lazy(() => import('./pages/AnimeBrowsePage.jsx'));
@@ -56,6 +57,7 @@ export default function App() {
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/my-list" element={<MyList />} />
+            <Route path="/liked-actors" element={<LikedActors />} />
             <Route path="/tv" element={<TVShowsPage />} />
             <Route path="/movies" element={<MoviesBrowsePage />} />
             <Route path="/anime" element={<AnimeBrowsePage />} />

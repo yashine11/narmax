@@ -62,6 +62,7 @@ export default function Layout() {
               <Link to="/popular" className="transition hover:text-white">Popular</Link>
               <Link to="/news" className="transition hover:text-white">News</Link>
               <Link to="/my-list" className="transition hover:text-white">My List</Link>
+              <Link to="/liked-actors" className="transition hover:text-white">Liked Actors</Link>
               <Link to="/kids" className="transition hover:text-white">Kids Mode</Link>
             </div>
           </div>

@@ -31,9 +31,23 @@ export default function MyList() {
   return (
     <div className="min-h-screen bg-black px-4 pb-20 pt-20 sm:px-8 sm:pt-24 tv:px-24">
       <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px]">
-        <div className="mb-6 sm:mb-8">
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-narmax-cyan">Your Collection</p>
-          <h1 className="mt-2 text-2xl font-black text-white sm:text-4xl 3xl:text-5xl">My List</h1>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.24em] text-narmax-cyan">Your Collection</p>
+            <h1 className="mt-2 text-2xl font-black text-white sm:text-4xl 3xl:text-5xl">My List</h1>
+          </div>
+
+          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] p-1">
+            <span className="rounded-full bg-white px-4 py-1.5 text-xs font-bold text-black shadow">
+              My List ({items.length})
+            </span>
+            <Link
+              to="/liked-actors"
+              className="rounded-full px-4 py-1.5 text-xs font-bold text-zinc-300 transition hover:text-white"
+            >
+              Liked Actors
+            </Link>
+          </div>
         </div>
 
         {loading ? (

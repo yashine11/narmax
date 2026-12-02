@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { to: '/tv', label: 'Shows' },
   { to: '/anime', label: 'Anime' },
   { to: '/my-list', label: 'My List' },
+  { to: '/liked-actors', label: 'Liked Actors' },
 ];
 
 const MORE_LINKS = [
