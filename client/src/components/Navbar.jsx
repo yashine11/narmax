@@ -18,6 +18,7 @@ const NAV_LINKS = [
 ];
 
 const MORE_LINKS = [
+  { to: '/watch-together', label: 'Watch Together' },
   { to: '/news', label: 'News' },
   { to: '/kids', label: 'Kids' },
 ];

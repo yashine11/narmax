@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async';
 import api from '../api/client.js';
 import AnimePlayer from '../components/AnimePlayer.jsx';
+import WatchPartyPanel, { WatchPartyCreateModal } from '../components/WatchPartyPanel.jsx';
 
 export default function AnimeWatch() {
   const { id } = useParams();
@@ -11,6 +12,10 @@ export default function AnimeWatch() {
 
   const episode = Math.max(1, Number(searchParams.get('ep')) || 1);
   const language = searchParams.get('lang') || 'sub';
+  const partyCode = String(searchParams.get('party') || '').trim().toUpperCase();
+  const [createPartyOpen, setCreatePartyOpen] = useState(false);
+  const [partyHost, setPartyHost] = useState(false);
+  const [partySync, setPartySync] = useState(null);
   const [provider, setProvider] = useState('auto');
   const [theaterMode, setTheaterMode] = useState(() => {
     try {
@@ -116,17 +121,64 @@ export default function AnimeWatch() {
 
   const goToEpisode = useCallback(
     (epNumber) => {
-      setSearchParams({ ep: String(epNumber), lang: language }, { replace: true });
+      const nextParams = { ep: String(epNumber), lang: language };
+      if (partyCode) nextParams.party = partyCode;
+      setSearchParams(nextParams, { replace: true });
+      if (partyCode && partyHost) {
+        api.post(`/api/watch-party/${partyCode}/sync`, { episode: Number(epNumber), playbackTime: 0, isPlaying: true }).catch(() => {});
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [language, setSearchParams]
+    [language, partyCode, partyHost, setSearchParams]
   );
 
   const handleLanguageChange = useCallback(
     (nextLang) => {
-      setSearchParams({ ep: String(episode), lang: nextLang }, { replace: true });
+      const nextParams = { ep: String(episode), lang: nextLang };
+      if (partyCode) nextParams.party = partyCode;
+      setSearchParams(nextParams, { replace: true });
     },
-    [episode, setSearchParams]
+    [episode, partyCode, setSearchParams]
+  );
+
+  const handlePartyRoomUpdate = useCallback(
+    (room, isHostFlag) => {
+      setPartyHost(Boolean(isHostFlag));
+      if (!room || isHostFlag) {
+        setPartySync(null);
+        return;
+      }
+      if (room.episode && Number(room.episode) !== Number(episode)) {
+        setSearchParams({ ep: String(room.episode), lang: language, party: partyCode }, { replace: true });
+      }
+      setPartySync({
+        enabled: true,
+        isPlaying: Boolean(room.is_playing),
+        playbackTime: Number(room.playback_time) || 0,
+        updatedAt: room.playback_updated_at || String(Date.now()),
+      });
+    },
+    [episode, language, partyCode, setSearchParams]
+  );
+
+  const handleExitParty = useCallback(() => {
+    setPartyHost(false);
+    setPartySync(null);
+    setSearchParams({ ep: String(episode), lang: language }, { replace: true });
+  }, [episode, language, setSearchParams]);
+
+  const handleHostPlaybackSync = useCallback(
+    (isPlayingNow, timeNow) => {
+      if (!partyCode || !partyHost) return;
+      api
+        .post(`/api/watch-party/${partyCode}/sync`, {
+          episode,
+          isPlaying: Boolean(isPlayingNow),
+          playbackTime: Math.max(0, Math.floor(timeNow || 0)),
+        })
+        .catch(() => {});
+    },
+    [episode, partyCode, partyHost]
   );
 
   const toggleTheater = useCallback(() => {
@@ -181,6 +233,15 @@ export default function AnimeWatch() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {!partyCode && (
+              <button
+                type="button"
+                onClick={() => setCreatePartyOpen(true)}
+                className="rounded-full border border-narmax-cyan/40 bg-narmax-cyan/15 px-3.5 py-1.5 text-xs font-bold text-narmax-cyan transition hover:bg-narmax-cyan/25"
+              >
+                Watch Together
+              </button>
+            )}
             <Link
               to="/anime"
               className="rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-bold text-zinc-200 transition hover:border-narmax-cyan hover:text-white"
@@ -221,6 +282,8 @@ export default function AnimeWatch() {
               onProgress={handleProgress}
               theaterMode={theaterMode}
               onToggleTheater={toggleTheater}
+              externalSync={partySync}
+              onPlaybackSync={handleHostPlaybackSync}
             />
 
             {/* Quick Provider / Audio Bar Below Player */}
@@ -279,8 +342,16 @@ export default function AnimeWatch() {
             </div>
           </div>
 
-          {/* Right Sidebar: Episodes List */}
-          <div className={theaterMode ? 'w-full' : 'lg:col-span-4 xl:col-span-3'}>
+          {/* Right Sidebar: Watch Together + Episodes List */}
+          <div className={`${theaterMode ? 'w-full' : 'lg:col-span-4 xl:col-span-3'} space-y-5`}>
+            {partyCode && (
+              <WatchPartyPanel
+                partyCode={partyCode}
+                onRoomUpdate={handlePartyRoomUpdate}
+                onRoomEnded={handleExitParty}
+                onLeaveParty={handleExitParty}
+              />
+            )}
             <div className="sticky top-20 rounded-2xl border border-white/10 bg-white/[0.02] p-4 backdrop-blur-xl">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div className="flex items-center gap-2">
@@ -351,6 +422,23 @@ export default function AnimeWatch() {
           </div>
         </div>
       </main>
+
+      <WatchPartyCreateModal
+        open={createPartyOpen}
+        onClose={() => setCreatePartyOpen(false)}
+        media={{
+          mediaType: 'anime',
+          mediaId: id,
+          title: anime?.title || `Anime ${id}`,
+          poster: anime?.poster_path || anime?.backdrop_path || null,
+          episode,
+        }}
+        onCreated={(room) => {
+          if (room?.code) {
+            setSearchParams({ ep: String(episode), lang: language, party: room.code }, { replace: true });
+          }
+        }}
+      />
     </div>
   );
 }

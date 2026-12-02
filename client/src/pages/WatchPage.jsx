@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import api from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useProgress } from '../context/ProgressContext.jsx';
+import WatchPartyPanel, { WatchPartyCreateModal } from '../components/WatchPartyPanel.jsx';
 
 const WATCHED_THRESHOLD = 90;
 const PROGRESS_SAVE_DELTA = 2;
@@ -153,7 +154,10 @@ export default function WatchPage() {
   const type = params.get('type') === 'tv' ? 'tv' : 'movie';
   const season = Math.max(1, Number(params.get('season')) || 1);
   const episode = Math.max(1, Number(params.get('episode')) || 1);
+  const partyCode = String(params.get('party') || '').trim().toUpperCase();
   const { user } = useAuth();
+  const [createPartyOpen, setCreatePartyOpen] = useState(false);
+  const [partyHost, setPartyHost] = useState(false);
   const { refresh: refreshProgress, getProgress } = useProgress();
   const outlet = useOutletContext();
   const kids = outlet?.kids === true;
@@ -352,8 +356,11 @@ export default function WatchPage() {
       setPlayerReady(false);
       setPlayerStatus('idle');
       setActiveIdx(nextIndex);
+      if (partyCode && partyHost) {
+        api.post(`/api/watch-party/${partyCode}/sync`, { serverIdx: nextIndex }).catch(() => {});
+      }
     },
-    [activeIdx, sources.length]
+    [activeIdx, partyCode, partyHost, sources.length]
   );
 
   const tryNextSource = useCallback(() => {
@@ -426,10 +433,50 @@ export default function WatchPage() {
       setPlayerReady(false);
       setPlayerStatus('idle');
       autoAdvanceRef.current = false;
-      navigate(`/watch/${id}?type=tv&season=${target.season}&episode=${target.episode}`, { replace: true });
+      const partySuffix = partyCode ? `&party=${encodeURIComponent(partyCode)}` : '';
+      navigate(`/watch/${id}?type=tv&season=${target.season}&episode=${target.episode}${partySuffix}`, { replace: true });
+      if (partyCode && partyHost) {
+        api.post(`/api/watch-party/${partyCode}/sync`, { season: target.season, episode: target.episode }).catch(() => {});
+      }
     },
-    [id, navigate]
+    [id, navigate, partyCode, partyHost]
   );
+
+  const handlePartyRoomUpdate = useCallback(
+    (room, isHostFlag) => {
+      setPartyHost(Boolean(isHostFlag));
+      if (!room || isHostFlag) return;
+      if (type === 'tv' && (Number(room.season) !== season || Number(room.episode) !== episode)) {
+        navigate(`/watch/${id}?type=tv&season=${room.season}&episode=${room.episode}&party=${partyCode}`, { replace: true });
+        return;
+      }
+      if (Number.isFinite(room.server_idx) && room.server_idx !== activeIdx && room.server_idx < sources.length) {
+        setSwitching(true);
+        setPlayerReady(false);
+        setActiveIdx(room.server_idx);
+      }
+    },
+    [activeIdx, episode, id, navigate, partyCode, season, sources.length, type]
+  );
+
+  const handleExitParty = useCallback(() => {
+    setPartyHost(false);
+    const nextUrl = type === 'tv' ? `/watch/${id}?type=tv&season=${season}&episode=${episode}` : `/watch/${id}`;
+    navigate(nextUrl, { replace: true });
+  }, [episode, id, navigate, season, type]);
+
+  const handleManualPartySync = useCallback(() => {
+    if (!partyCode || !partyHost) return;
+    api
+      .post(`/api/watch-party/${partyCode}/sync`, {
+        season,
+        episode,
+        serverIdx: activeIdx,
+        playbackTime: playerSeconds,
+      })
+      .then(() => toast.success('Synced party!'))
+      .catch(() => {});
+  }, [activeIdx, episode, partyCode, partyHost, playerSeconds, season]);
 
   useEffect(() => {
     autoAdvanceRef.current = false;
@@ -610,6 +657,15 @@ export default function WatchPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            {!kids && !partyCode && (
+              <button
+                type="button"
+                onClick={() => setCreatePartyOpen(true)}
+                className="flex items-center gap-1.5 rounded-full border border-narmax-cyan/40 bg-narmax-cyan/15 px-3 py-1.5 text-xs font-bold text-narmax-cyan transition hover:bg-narmax-cyan/25"
+              >
+                <span>Watch Together</span>
+              </button>
+            )}
             {/* Quick Theater toggle in header */}
             <button
               type="button"
@@ -636,10 +692,10 @@ export default function WatchPage() {
           theaterMode ? 'w-full px-0 sm:px-2' : 'mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-3 sm:px-6 tv:px-12'
         }`}
       >
-        {/* Layout Grid: If TV and not in theater mode, 2 columns on desktop */}
-        <div className={`grid gap-6 ${!theaterMode && type === 'tv' ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
+        {/* Layout Grid: If TV or Watch Together active and not in theater mode, 2 columns on desktop */}
+        <div className={`grid gap-6 ${!theaterMode && (type === 'tv' || partyCode) ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
           {/* Main Player Area */}
-          <div className={!theaterMode && type === 'tv' ? 'lg:col-span-8 xl:col-span-9' : 'w-full'}>
+          <div className={!theaterMode && (type === 'tv' || partyCode) ? 'lg:col-span-8 xl:col-span-9' : 'w-full'}>
             {/* Player Container / Frame with Cloak and Shields */}
             <div
               ref={playerContainerRef}
@@ -883,9 +939,19 @@ export default function WatchPage() {
             </div>
           </div>
 
-          {/* Right Sidebar: Episode Panel (TV Shows & Anime) */}
-          {type === 'tv' && (
-            <div className={theaterMode ? 'w-full mt-6' : 'lg:col-span-4 xl:col-span-3'}>
+          {/* Right Sidebar: Watch Together & Episode Panel */}
+          {(type === 'tv' || partyCode) && (
+            <div className={`${theaterMode ? 'w-full mt-6' : 'lg:col-span-4 xl:col-span-3'} space-y-5`}>
+              {partyCode && (
+                <WatchPartyPanel
+                  partyCode={partyCode}
+                  onRoomUpdate={handlePartyRoomUpdate}
+                  onRoomEnded={handleExitParty}
+                  onLeaveParty={handleExitParty}
+                  onManualSync={handleManualPartySync}
+                />
+              )}
+              {type === 'tv' && (
               <div className="sticky top-20 rounded-[1.4rem] border border-white/10 bg-white/[0.02] p-4 backdrop-blur-xl">
                 {/* Episode Panel Header */}
                 <div className="flex items-center justify-between pb-3 border-b border-white/10">
@@ -1024,10 +1090,34 @@ export default function WatchPage() {
                   )}
                 </div>
               </div>
+              )}
             </div>
           )}
         </div>
       </main>
+
+      <WatchPartyCreateModal
+        open={createPartyOpen}
+        onClose={() => setCreatePartyOpen(false)}
+        media={{
+          mediaType: type,
+          mediaId: id,
+          title: meta?.title || meta?.name || `Title ${id}`,
+          poster: meta?.poster_path || meta?.backdrop_path || null,
+          season,
+          episode,
+          serverIdx: activeIdx,
+        }}
+        onCreated={(room) => {
+          if (room?.code) {
+            const nextUrl =
+              type === 'tv'
+                ? `/watch/${id}?type=tv&season=${season}&episode=${episode}&party=${room.code}`
+                : `/watch/${id}?party=${room.code}`;
+            navigate(nextUrl, { replace: true });
+          }
+        }}
+      />
     </div>
   );
 }

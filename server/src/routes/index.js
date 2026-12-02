@@ -19,6 +19,7 @@ import * as castController from '../controllers/castController.js';
 import * as messageController from '../controllers/messageController.js';
 import * as animeController from '../controllers/animeController.js';
 import * as mangaController from '../controllers/mangaController.js';
+import * as watchPartyController from '../controllers/watchPartyController.js';
 import { authenticate, optionalAuth } from '../middleware/auth.js';
 import { requireAdmin } from '../middleware/admin.js';
 import { requireKidsSession } from '../middleware/kidsAuth.js';
@@ -49,7 +50,12 @@ const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 50 });
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 200,
-  skip: (req) => /\/(tmdb|anime|manga)\//.test(req.originalUrl || req.url || ''),
+  skip: (req) => {
+    const url = req.originalUrl || req.url || '';
+    if (/\/(tmdb|anime|manga)\//.test(url)) return true;
+    if (req.method === 'GET' && /\/watch-party\//.test(url)) return true;
+    return false;
+  },
 });
 
 const router = express.Router();
@@ -132,6 +138,17 @@ router.get('/messages/unread-count', authenticate, messageController.getUnreadCo
 router.get('/messages/search-users', authenticate, messageController.searchUsers);
 router.get('/messages/:partnerId', authenticate, messageController.getConversation);
 router.post('/messages', authenticate, messageController.sendMessage);
+
+router.get('/watch-party/lobby', authenticate, watchPartyController.listRooms);
+router.get('/watch-party/search-users', authenticate, watchPartyController.searchUsers);
+router.post('/watch-party', authenticate, watchPartyController.createRoom);
+router.get('/watch-party/:code', authenticate, watchPartyController.getRoomState);
+router.post('/watch-party/:code/invite', authenticate, watchPartyController.inviteUser);
+router.post('/watch-party/:code/remove-member', authenticate, watchPartyController.removeMember);
+router.patch('/watch-party/:code/settings', authenticate, watchPartyController.updateSettings);
+router.post('/watch-party/:code/sync', authenticate, watchPartyController.syncPlayback);
+router.post('/watch-party/:code/chat', authenticate, watchPartyController.postChat);
+router.delete('/watch-party/:code', authenticate, watchPartyController.endRoom);
 
 router.get('/cast/liked', authenticate, castController.listLiked);
 router.post('/cast/toggle', authenticate, castController.toggleLike);

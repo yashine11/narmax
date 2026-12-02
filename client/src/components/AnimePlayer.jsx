@@ -38,12 +38,15 @@ export default function AnimePlayer({
   onProgress,
   theaterMode = false,
   onToggleTheater,
+  externalSync = null,
+  onPlaybackSync,
 }) {
   const containerRef = useRef(null);
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
   const hideTimerRef = useRef(null);
   const seekAppliedRef = useRef(false);
+  const suppressSyncRef = useRef(false);
 
   const [streamIndex, setStreamIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -202,6 +205,32 @@ export default function AnimePlayer({
     if (!video) return;
     video.playbackRate = playbackRate;
   }, [playbackRate]);
+
+  // Apply external Watch Together sync state for guests
+  useEffect(() => {
+    if (!externalSync?.enabled) return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    suppressSyncRef.current = true;
+    const targetTime = Number(externalSync.playbackTime);
+    if (Number.isFinite(targetTime) && targetTime >= 0 && Math.abs((video.currentTime || 0) - targetTime) > 2.8) {
+      try {
+        video.currentTime = targetTime;
+      } catch {}
+    }
+
+    if (externalSync.isPlaying && video.paused) {
+      video.play().catch(() => {});
+    } else if (!externalSync.isPlaying && !video.paused) {
+      video.pause();
+    }
+
+    const timer = window.setTimeout(() => {
+      suppressSyncRef.current = false;
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [externalSync?.enabled, externalSync?.isPlaying, externalSync?.playbackTime, externalSync?.updatedAt]);
 
   // Sync TextTrack visibility with activeSubtitleIdx
   useEffect(() => {
@@ -404,14 +433,25 @@ export default function AnimePlayer({
           togglePlay();
         }}
         onDoubleClick={toggleFullscreen}
-        onPlay={() => {
+        onPlay={(e) => {
           setPlaying(true);
           setBuffering(false);
           bumpControls();
+          if (!suppressSyncRef.current) {
+            onPlaybackSync?.(true, e.currentTarget.currentTime || 0);
+          }
         }}
-        onPause={() => {
+        onPause={(e) => {
           setPlaying(false);
           setControlsVisible(true);
+          if (!suppressSyncRef.current) {
+            onPlaybackSync?.(false, e.currentTarget.currentTime || 0);
+          }
+        }}
+        onSeeked={(e) => {
+          if (!suppressSyncRef.current) {
+            onPlaybackSync?.(!e.currentTarget.paused, e.currentTarget.currentTime || 0);
+          }
         }}
         onWaiting={() => setBuffering(true)}
         onCanPlay={() => setBuffering(false)}

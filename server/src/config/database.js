@@ -218,6 +218,53 @@ export async function initSchema() {
     CREATE INDEX IF NOT EXISTS idx_dm_pair ON direct_messages(sender_id, receiver_id);
     CREATE INDEX IF NOT EXISTS idx_dm_receiver_read ON direct_messages(receiver_id, is_read);
     CREATE INDEX IF NOT EXISTS idx_dm_admin ON direct_messages(is_admin_message);
+
+    CREATE TABLE IF NOT EXISTS watch_parties (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT NOT NULL UNIQUE,
+      host_id INTEGER NOT NULL,
+      media_type TEXT NOT NULL DEFAULT 'movie',
+      media_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      poster TEXT,
+      season INTEGER NOT NULL DEFAULT 1,
+      episode INTEGER NOT NULL DEFAULT 1,
+      server_idx INTEGER NOT NULL DEFAULT 0,
+      playback_time REAL NOT NULL DEFAULT 0,
+      is_playing INTEGER NOT NULL DEFAULT 1,
+      playback_updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      is_open INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (host_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_wp_code ON watch_parties(code);
+    CREATE INDEX IF NOT EXISTS idx_wp_open ON watch_parties(is_active, is_open);
+
+    CREATE TABLE IF NOT EXISTS watch_party_members (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      party_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      role TEXT NOT NULL DEFAULT 'guest',
+      joined_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (party_id) REFERENCES watch_parties(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      UNIQUE(party_id, user_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_wpm_party ON watch_party_members(party_id);
+    CREATE INDEX IF NOT EXISTS idx_wpm_user ON watch_party_members(user_id);
+
+    CREATE TABLE IF NOT EXISTS watch_party_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      party_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      content TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (party_id) REFERENCES watch_parties(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_wpmsg_party ON watch_party_messages(party_id);
   `);
 
   await migrateMoviesColumns();

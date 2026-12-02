@@ -36,6 +36,7 @@ const KidsBrowse = lazy(() => import('./pages/KidsBrowse.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const Messages = lazy(() => import('./pages/Messages.jsx'));
 const Watch = lazy(() => import('./pages/Watch.jsx'));
+const WatchTogetherPage = lazy(() => import('./pages/WatchTogetherPage.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 function RouteFallback() {
@@ -78,6 +79,8 @@ export default function App() {
             <Route path="/news/:id" element={<NewsArticle />} />
             <Route path="/new" element={<Navigate to="/manga" replace />} />
             <Route path="/messages" element={<Messages />} />
+            <Route path="/watch-together" element={<WatchTogetherPage />} />
+            <Route path="/watch-party/:code" element={<WatchTogetherPage />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Route>
