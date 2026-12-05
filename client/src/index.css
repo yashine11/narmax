@@ -747,6 +747,28 @@ html.is-tv {
   max-height: 520px !important;
 }
 
+.tv-landscape-card {
+  width: 205px;
+  height: 116px;
+  margin-right: 12px;
+}
+
+@media (min-width: 1100px) {
+  .tv-landscape-card {
+    width: 238px;
+    height: 134px;
+    margin-right: 14px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .tv-landscape-card {
+    width: 280px;
+    height: 158px;
+    margin-right: 16px;
+  }
+}
+
 .is-tv .cine-capsule-bar {
   background: rgba(12, 14, 20, 0.96) !important;
   padding: 4px 8px !important;

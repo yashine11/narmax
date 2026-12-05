@@ -5,6 +5,7 @@ import api from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useProgress } from '../context/ProgressContext.jsx';
 import WatchPartyPanel, { WatchPartyCreateModal } from '../components/WatchPartyPanel.jsx';
+import { useTvMode } from '../lib/tvMode.js';
 
 const WATCHED_THRESHOLD = 90;
 const PROGRESS_SAVE_DELTA = 2;
@@ -182,6 +183,7 @@ export default function WatchPage() {
   const episode = Math.max(1, Number(params.get('episode')) || 1);
   const partyCode = String(params.get('party') || '').trim().toUpperCase();
   const { user } = useAuth();
+  const tvMode = useTvMode();
   const [createPartyOpen, setCreatePartyOpen] = useState(false);
   const [partyHost, setPartyHost] = useState(false);
   const [partyRoom, setPartyRoom] = useState(null);
@@ -905,6 +907,17 @@ export default function WatchPage() {
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
   }, []);
 
+  // Unblock loading overlay automatically after 4.5s so slower TV embeds never remain veiled
+  useEffect(() => {
+    if (!src) return undefined;
+    const safety = window.setTimeout(() => {
+      setSwitching(false);
+      setPlayerReady(true);
+      playerReadyRef.current = true;
+    }, 4500);
+    return () => window.clearTimeout(safety);
+  }, [src, iframeReloadKey]);
+
   const handleIframeLoad = useCallback(() => {
     setPlayerReady(true);
     playerReadyRef.current = true;
@@ -958,12 +971,15 @@ export default function WatchPage() {
   return (
     <div className="min-h-screen bg-black text-white selection:bg-narmax-red selection:text-white">
       {/* Top Header */}
-      <header className="fixed inset-x-0 top-0 z-50">
-        <div className="mx-auto flex h-16 max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-center justify-between border-b border-white/5 bg-gradient-to-b from-black/95 to-black/40 px-4 backdrop-blur-md sm:px-6 tv:px-12">
+      <header className="fixed inset-x-0 top-0 z-50" style={{ backgroundColor: 'rgba(6, 8, 14, 0.96)' }}>
+        <div
+          className="mx-auto flex h-14 sm:h-16 max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-center justify-between border-b border-white/10 px-4 sm:px-6 tv:px-12"
+          style={{ backgroundColor: 'rgba(6, 8, 14, 0.96)' }}
+        >
           <div className="flex items-center gap-3">
             <Link
               to={backTo}
-              className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-zinc-300 transition-all hover:border-white/30 hover:bg-white/15 hover:text-white"
+              className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white transition-all hover:border-white/30 hover:bg-white/20"
             >
               <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
                 <path fillRule="evenodd" d="M12.79 5.23a.75.75 0 0 1-.02 1.06L8.832 10l3.938 3.71a.75.75 0 1 1-1.04 1.08l-4.5-4.25a.75.75 0 0 1 0-1.08l4.5-4.25a.75.75 0 0 1 1.06.02Z" clipRule="evenodd" />
@@ -972,8 +988,10 @@ export default function WatchPage() {
             </Link>
           </div>
 
-          <div className="min-w-0 max-w-[60%] text-center">
-            <h1 className="truncate text-sm font-bold text-white sm:text-base 3xl:text-lg">{meta?.title || meta?.name || 'Watch'}</h1>
+          <div className="min-w-0 max-w-[56%] text-center">
+            <h1 className="truncate text-sm font-bold text-white sm:text-base 3xl:text-lg" style={{ color: '#ffffff' }}>
+              {meta?.title || meta?.name || 'Watch'}
+            </h1>
             {type === 'tv' && (
               <p className="truncate text-[11px] text-zinc-400 sm:text-xs 3xl:text-sm">
                 Season {season} • Episode {episode} {currentEpisodeDetails?.name ? `— "${currentEpisodeDetails.name}"` : ''}
@@ -987,6 +1005,7 @@ export default function WatchPage() {
                 type="button"
                 onClick={() => setCreatePartyOpen(true)}
                 className="flex items-center gap-1.5 rounded-full border border-narmax-cyan/40 bg-narmax-cyan/15 px-3 py-1.5 text-xs font-bold text-narmax-cyan transition hover:bg-narmax-cyan/25"
+                style={{ marginRight: '8px' }}
               >
                 <span>Watch Together</span>
               </button>
@@ -1021,16 +1040,27 @@ export default function WatchPage() {
         <div className={`grid gap-6 ${!theaterMode && (type === 'tv' || partyCode) ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
           {/* Main Player Area */}
           <div className={!theaterMode && (type === 'tv' || partyCode) ? 'lg:col-span-8 xl:col-span-9' : 'w-full'}>
-            {/* Player Container / Frame with Cloak and Shields */}
+            {/* Player Container / Frame (explicit absolute positioning so iframe fills 100% on older Smart TV Chromium) */}
             <div
               ref={playerContainerRef}
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
-              className={`group relative overflow-hidden bg-black transition-all duration-500 ${
+              className={`group relative overflow-hidden bg-black ${tvMode ? '' : 'transition-all duration-500'} ${
                 theaterMode
-                  ? 'h-[56.25vw] min-h-[220px] sm:h-[82vh] xl:h-[86vh] 3xl:h-[88vh] 4xl:h-[90vh] w-full rounded-none sm:rounded-[1.6rem] border-y sm:border border-white/10 shadow-[0_20px_80px_rgba(0,0,0,0.85)]'
-                  : 'h-[56.25vw] min-h-[220px] sm:h-[66vh] xl:h-[72vh] 3xl:h-[78vh] 4xl:h-[82vh] w-full rounded-none sm:rounded-[1.6rem] border-y sm:border border-white/10 shadow-[0_24px_90px_rgba(0,0,0,0.65)]'
+                  ? 'h-[56.25vw] min-h-[240px] sm:h-[82vh] xl:h-[86vh] 3xl:h-[88vh] 4xl:h-[90vh] w-full rounded-none sm:rounded-[1.6rem] border-y sm:border border-white/10 shadow-[0_20px_80px_rgba(0,0,0,0.85)]'
+                  : 'h-[56.25vw] min-h-[240px] sm:h-[66vh] xl:h-[72vh] 3xl:h-[78vh] 4xl:h-[82vh] w-full rounded-none sm:rounded-[1.6rem] border-y sm:border border-white/10 shadow-[0_24px_90px_rgba(0,0,0,0.65)]'
               }`}
+              style={
+                tvMode
+                  ? {
+                      position: 'relative',
+                      width: '100%',
+                      height: theaterMode ? '78vh' : '62vh',
+                      minHeight: '300px',
+                      maxHeight: theaterMode ? '640px' : '500px',
+                    }
+                  : { position: 'relative', width: '100%' }
+              }
             >
               {/* Normal Embed Player Iframe (Unmounted when Host pauses for Guests so video & audio stop) */}
               {isPartyGuest && partyRoom && !partyRoom.is_playing ? (
@@ -1066,7 +1096,19 @@ export default function WatchPage() {
                   key={`${src}-${iframeReloadKey}`}
                   title="player"
                   src={src}
-                  className={`h-full w-full border-0 ${isPartyGuest ? 'pointer-events-none' : ''}`}
+                  width="100%"
+                  height="100%"
+                  className={`border-0 ${isPartyGuest ? 'pointer-events-none' : ''}`}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    left: 0,
+                    width: '100%',
+                    height: '100%',
+                    border: 0,
+                  }}
                   allow="autoplay; fullscreen; picture-in-picture; encrypted-media; accelerometer; gyroscope"
                   allowFullScreen
                   onLoad={handleIframeLoad}
@@ -1228,17 +1270,38 @@ export default function WatchPage() {
 
                 {/* Streaming Source Selector Bar */}
                 <div>
-                  <div className="mb-2.5 flex items-center justify-between">
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="flex h-2 w-2 rounded-full bg-narmax-cyan animate-pulse" />
                       <p className="text-[10px] font-black uppercase tracking-[0.24em] text-narmax-cyan">
                         Select Streaming Server
                       </p>
                     </div>
-                    <span className="text-[11px] text-zinc-500">Fixed servers • Click to switch</span>
+                    <div className="flex flex-wrap items-center">
+                      {!isPartyGuest && sources.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={tryNextSource}
+                          className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold text-white hover:border-narmax-cyan"
+                          style={{ marginRight: '8px' }}
+                        >
+                          Try Next Server →
+                        </button>
+                      )}
+                      {src && (
+                        <a
+                          href={src}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-full border border-narmax-cyan/40 bg-narmax-cyan/15 px-3 py-1 text-[11px] font-bold text-narmax-cyan hover:bg-narmax-cyan/25"
+                        >
+                          Open Player Tab ↗
+                        </a>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 sm:gap-2.5">
+                  <div className="flex flex-wrap">
                     {isPartyGuest ? (
                       <p className="text-xs font-bold text-narmax-cyan">
                         Only the Host controls servers and episodes during Watch Together.
@@ -1252,8 +1315,9 @@ export default function WatchPage() {
                           className={`group relative overflow-hidden rounded-xl border px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider transition-all duration-300 ${
                             index === activeIdx
                               ? 'border-narmax-cyan bg-narmax-cyan/15 text-narmax-cyan shadow-[0_0_15px_rgba(86,207,225,0.25)]'
-                              : 'border-white/10 bg-white/5 text-zinc-400 hover:border-white/30 hover:bg-white/10 hover:text-white'
+                              : 'border-white/15 bg-white/5 text-zinc-300 hover:border-white/30 hover:bg-white/10 hover:text-white'
                           }`}
+                          style={{ marginRight: '8px', marginBottom: '8px' }}
                         >
                           {index === activeIdx && <span className="absolute inset-0 bg-narmax-cyan/5 animate-pulse" />}
                           <span className="relative z-10 flex items-center gap-2">
@@ -1265,6 +1329,7 @@ export default function WatchPage() {
                                     ? 'bg-narmax-cyan/20 text-narmax-cyan'
                                     : 'bg-white/10 text-zinc-300'
                                 }`}
+                                style={{ marginLeft: '6px' }}
                               >
                                 {source.badge}
                               </span>

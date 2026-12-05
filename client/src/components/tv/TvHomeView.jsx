@@ -8,32 +8,42 @@ import { useHorizontalScroll } from '../../hooks/useHorizontalScroll.js';
 
 const FALLBACK_BACKDROP = 'https://image.tmdb.org/t/p/w1280/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg';
 
-function TvLandscapeRow({ title, items, defaultKind = 'movie', isRedParty = false, viewAllTo = null }) {
+function TvLandscapeRow({ title, eyebrow = null, items, defaultKind = 'movie', isRedParty = false, viewAllTo = null }) {
   const visible = (items || []).slice(0, 12);
   const { railRef, canScrollLeft, canScrollRight, scroll, handleFocusCapture } = useHorizontalScroll([visible.length]);
 
   if (!visible.length) return null;
 
   return (
-    <section className="mb-6">
-      <div className="mb-2.5 flex items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center">
-          {isRedParty && (
-            <span
-              className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#e50914]"
-              style={{ backgroundColor: '#e50914' }}
-            />
+    <section className="mb-7">
+      <div className="mb-2.5 flex items-center justify-between px-4 sm:px-7">
+        <div>
+          {eyebrow && (
+            <p
+              className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#56cfe1]"
+              style={{ color: isRedParty ? '#ff4d57' : '#56cfe1' }}
+            >
+              {eyebrow}
+            </p>
           )}
-          <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-white" style={{ color: '#ffffff' }}>
-            {title}
-          </h2>
+          <div className="flex items-center">
+            {isRedParty && (
+              <span
+                className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#e50914]"
+                style={{ backgroundColor: '#e50914', marginRight: '8px' }}
+              />
+            )}
+            <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-white" style={{ color: '#ffffff' }}>
+              {title}
+            </h2>
+          </div>
         </div>
 
         <div className="flex items-center">
           {viewAllTo && (
             <Link
               to={viewAllTo}
-              className="mr-3 rounded-full border border-red-500/40 bg-red-600/20 px-3 py-1 text-xs font-bold text-white"
+              className="rounded-full border border-red-500/40 bg-red-600/20 px-3 py-1 text-xs font-bold text-white"
               style={{ marginRight: '10px' }}
             >
               All Rooms
@@ -44,7 +54,7 @@ function TvLandscapeRow({ title, items, defaultKind = 'movie', isRedParty = fals
               type="button"
               onClick={() => scroll(-1, 560)}
               aria-label={`Scroll ${title} left`}
-              className="mr-1.5 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/80 text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/85 text-sm font-bold text-white"
               style={{ marginRight: '6px' }}
             >
               ‹
@@ -55,7 +65,7 @@ function TvLandscapeRow({ title, items, defaultKind = 'movie', isRedParty = fals
               type="button"
               onClick={() => scroll(1, 560)}
               aria-label={`Scroll ${title} right`}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/80 text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/85 text-sm font-bold text-white"
             >
               ›
             </button>
@@ -66,7 +76,7 @@ function TvLandscapeRow({ title, items, defaultKind = 'movie', isRedParty = fals
       <div
         ref={railRef}
         onFocusCapture={handleFocusCapture}
-        className="premium-row-scroll row-scroll flex overflow-x-auto px-4 sm:px-6 pb-2"
+        className="premium-row-scroll row-scroll flex overflow-x-auto px-4 sm:px-7 pb-2"
       >
         {visible.map((item) => {
           if (isRedParty) {
@@ -74,8 +84,7 @@ function TvLandscapeRow({ title, items, defaultKind = 'movie', isRedParty = fals
               <Link
                 key={item.code}
                 to={`/watch-party/${item.code}`}
-                className="relative shrink-0 snap-start overflow-hidden rounded-xl border-2 border-[#e50914] bg-zinc-950"
-                style={{ width: '230px', height: '130px', marginRight: '12px' }}
+                className="tv-landscape-card relative shrink-0 snap-start overflow-hidden rounded-xl border-2 border-[#e50914] bg-zinc-950"
               >
                 <img
                   src={item.poster || FALLBACK_BACKDROP}
@@ -86,10 +95,13 @@ function TvLandscapeRow({ title, items, defaultKind = 'movie', isRedParty = fals
                 />
                 <div
                   className="absolute top-0 right-0 bottom-0 left-0 flex flex-col justify-between p-2.5"
-                  style={{ background: 'linear-gradient(to top, rgba(40,4,7,0.96) 0%, rgba(0,0,0,0.25) 60%)' }}
+                  style={{ background: 'linear-gradient(to top, rgba(40,4,7,0.96) 0%, rgba(0,0,0,0.22) 60%)' }}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="rounded-full bg-[#e50914] px-2 py-0.5 text-[10px] font-black text-white">
+                    <span
+                      className="rounded-full bg-[#e50914] px-2 py-0.5 text-[10px] font-black text-white"
+                      style={{ backgroundColor: '#e50914', color: '#ffffff' }}
+                    >
                       Watch with me?
                     </span>
                     <span className="rounded-full bg-black/80 px-2 py-0.5 text-[10px] font-bold text-white">
@@ -97,7 +109,9 @@ function TvLandscapeRow({ title, items, defaultKind = 'movie', isRedParty = fals
                     </span>
                   </div>
                   <div>
-                    <p className="line-clamp-1 text-xs font-extrabold text-white">{item.title}</p>
+                    <p className="line-clamp-1 text-xs font-extrabold text-white" style={{ color: '#ffffff' }}>
+                      {item.title}
+                    </p>
                     <p className="truncate text-[10px] text-red-200">Host: {item.host_username || 'Member'}</p>
                   </div>
                 </div>
@@ -116,13 +130,13 @@ function TvLandscapeRow({ title, items, defaultKind = 'movie', isRedParty = fals
           const detailPath = mediaType === 'tv' ? `/tv/${item.id}` : `/movie/${item.id}`;
           const imgSrc = item.backdrop_path || item.poster_path || FALLBACK_BACKDROP;
           const pct = Math.max(0, Math.min(100, Math.round(Number(item.progress_percent || 0))));
+          const year = String(item.release_date || item.first_air_date || '').slice(0, 4);
 
           return (
             <Link
               key={`${mediaType}:${item.id}:${title}`}
               to={detailPath}
-              className="relative shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-zinc-900"
-              style={{ width: '226px', height: '128px', marginRight: '12px' }}
+              className="tv-landscape-card relative shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-zinc-900"
             >
               <img
                 src={imgSrc}
@@ -132,25 +146,41 @@ function TvLandscapeRow({ title, items, defaultKind = 'movie', isRedParty = fals
                 decoding="async"
               />
               <div
-                className="pointer-events-none absolute top-0 right-0 bottom-0 left-0 flex flex-col justify-end p-2.5"
-                style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.35) 55%, transparent 100%)' }}
+                className="pointer-events-none absolute top-0 right-0 bottom-0 left-0 flex flex-col justify-between p-2.5"
+                style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.35) 52%, transparent 100%)' }}
               >
-                <p className="line-clamp-1 text-xs font-extrabold text-white" style={{ color: '#ffffff' }}>
-                  {item.title || item.name || 'Untitled'}
-                </p>
-                <div className="mt-0.5 flex items-center justify-between text-[10px] text-zinc-300">
-                  <span>{mediaType === 'tv' ? 'Series' : 'Movie'}</span>
+                <div className="flex items-center justify-between">
+                  <span
+                    className="rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-zinc-200"
+                    style={{ backgroundColor: 'rgba(0,0,0,0.75)', color: '#e4e4e7' }}
+                  >
+                    {mediaType === 'tv' ? 'SERIES' : 'FILM'}
+                  </span>
                   {item.vote_average ? (
-                    <span className="font-bold text-[#56cfe1]" style={{ color: '#56cfe1' }}>
-                      {Number(item.vote_average).toFixed(1)} ★
+                    <span
+                      className="rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-[#56cfe1]"
+                      style={{ backgroundColor: 'rgba(0,0,0,0.75)', color: '#56cfe1' }}
+                    >
+                      ★ {Number(item.vote_average).toFixed(1)}
                     </span>
                   ) : null}
                 </div>
-                {pct > 0 && (
-                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/25">
-                    <div className="h-full bg-[#e50914]" style={{ width: `${pct}%`, backgroundColor: '#e50914' }} />
-                  </div>
-                )}
+
+                <div>
+                  <p className="line-clamp-1 text-xs sm:text-[13px] font-extrabold text-white" style={{ color: '#ffffff' }}>
+                    {item.title || item.name || 'Untitled'}
+                  </p>
+                  {year && (
+                    <p className="text-[10px] font-semibold text-zinc-400" style={{ color: '#a1a1aa' }}>
+                      {year}
+                    </p>
+                  )}
+                  {pct > 0 && (
+                    <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/25">
+                      <div className="h-full bg-[#e50914]" style={{ width: `${pct}%`, backgroundColor: '#e50914' }} />
+                    </div>
+                  )}
+                </div>
               </div>
             </Link>
           );
@@ -237,50 +267,52 @@ export default function TvHomeView({ data, continueWatching = [], publicParties 
   const rating = slide?.vote_average ? Number(slide.vote_average).toFixed(1) : null;
   const watchPath = slide ? (isTv ? `/watch/${slide.id}?type=tv&season=1&episode=1` : `/watch/${slide.id}`) : '/';
   const detailPath = slide ? (isTv ? `/tv/${slide.id}` : `/movie/${slide.id}`) : '/';
+  const spotlightChoices = effectiveSlides.slice(0, 4);
 
   return (
     <div className="min-h-screen bg-black text-white pb-12" style={{ backgroundColor: '#000000', color: '#ffffff' }}>
-      {/* Netflix-style Pictures-Only Hero Spotlight (Fits cleanly above row 1 on TV screen) */}
+      {/* Netflix-style Pictures-Only Hero Spotlight + Right Featured Selector */}
       {slide && (
         <section
           aria-label="Featured title"
           className="relative overflow-hidden bg-black"
-          style={{ height: '50vh', minHeight: '295px', maxHeight: '450px' }}
+          style={{ height: '52vh', minHeight: '310px', maxHeight: '470px' }}
         >
           <img
             src={slide.backdrop_path || slide.poster_path || FALLBACK_BACKDROP}
             alt={slide.title || slide.name || ''}
             decoding="async"
-            className="absolute top-0 right-0 bottom-0 h-full w-full object-cover object-top"
+            className="absolute top-0 right-0 bottom-0 left-0 h-full w-full object-cover object-top"
           />
 
-          {/* Smooth Left & Bottom Black Scrims */}
+          {/* Cinematic Left + Bottom Dark Scrims */}
           <div
             className="pointer-events-none absolute top-0 right-0 bottom-0 left-0"
             style={{
               background:
-                'linear-gradient(to right, #000000 0%, rgba(0,0,0,0.92) 34%, rgba(0,0,0,0.45) 62%, rgba(0,0,0,0.12) 100%)',
+                'linear-gradient(to right, #000000 0%, rgba(0,0,0,0.94) 36%, rgba(0,0,0,0.52) 64%, rgba(0,0,0,0.22) 100%)',
             }}
           />
           <div
             className="pointer-events-none absolute top-0 right-0 bottom-0 left-0"
             style={{
               background:
-                'linear-gradient(to top, #000000 0%, rgba(0,0,0,0.72) 28%, transparent 72%)',
+                'linear-gradient(to top, #000000 0%, rgba(0,0,0,0.78) 26%, transparent 72%)',
             }}
           />
 
-          <div className="relative z-10 flex h-full flex-col justify-end px-4 pb-6 sm:px-6 sm:pb-8">
+          <div className="relative z-10 flex h-full items-end justify-between px-4 pb-6 sm:px-7 sm:pb-8">
+            {/* Left Content Block */}
             <div style={{ maxWidth: '580px' }}>
-              <div className="mb-1.5 flex items-center text-[11px] font-black uppercase tracking-[0.24em] text-zinc-200">
-                <span className="mr-1.5 font-black text-[#e50914]" style={{ color: '#e50914', marginRight: '6px' }}>
+              <div className="mb-1.5 flex items-center text-[11px] font-black uppercase tracking-[0.26em] text-zinc-200">
+                <span className="font-black text-[#e50914]" style={{ color: '#e50914', marginRight: '6px' }}>
                   N
                 </span>
                 <span>{isTv ? 'SERIES' : 'FILM'}</span>
               </div>
 
               <h1
-                className="line-clamp-1 text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-white"
+                className="line-clamp-2 text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-white"
                 style={{ color: '#ffffff' }}
               >
                 {slide.title || slide.name}
@@ -288,92 +320,126 @@ export default function TvHomeView({ data, continueWatching = [], publicParties 
 
               <div className="mt-2 flex flex-wrap items-center text-xs font-bold text-zinc-300">
                 {year && (
-                  <span className="mr-2.5" style={{ marginRight: '10px' }}>
+                  <span style={{ marginRight: '10px' }}>
                     {year}
                   </span>
                 )}
                 {rating && (
-                  <span className="mr-2.5 text-amber-300" style={{ marginRight: '10px' }}>
-                    ★ {rating}
+                  <span className="text-amber-300" style={{ color: '#fcd34d', marginRight: '10px' }}>
+                    ★ {rating}/10
                   </span>
                 )}
-                <span className="rounded border border-white/25 bg-white/10 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                  HD
+                <span
+                  className="rounded border border-white/30 bg-white/10 px-2 py-0.5 text-[10px] font-extrabold text-white"
+                  style={{ marginRight: '8px' }}
+                >
+                  HD 1080p
                 </span>
               </div>
 
-              {/* Netflix TV Hero Action Buttons */}
+              {/* Action Buttons */}
               <div className="mt-4 flex flex-wrap items-center">
                 <Link
                   to={watchPath}
                   className="inline-flex items-center overflow-hidden rounded-md bg-white px-5 py-2 text-sm font-black text-black"
-                  style={{ backgroundColor: '#ffffff', color: '#000000', marginRight: '10px' }}
+                  style={{ backgroundColor: '#ffffff', color: '#000000', marginRight: '10px', marginBottom: '6px' }}
                 >
-                  <span className="mr-1.5">▶</span>
+                  <span className="text-[#e50914]" style={{ color: '#e50914', marginRight: '7px' }}>▶</span>
                   <span>Play</span>
                 </Link>
 
                 <button
                   type="button"
                   onClick={handleToggleMyList}
-                  className="inline-flex items-center rounded-md border border-white/20 bg-white/15 px-4 py-2 text-sm font-bold text-white"
-                  style={{ backgroundColor: 'rgba(255,255,255,0.14)', color: '#ffffff', marginRight: '10px' }}
+                  className="inline-flex items-center rounded-md border border-white/25 bg-white/15 px-4 py-2 text-sm font-bold text-white"
+                  style={{ backgroundColor: 'rgba(255,255,255,0.16)', color: '#ffffff', marginRight: '10px', marginBottom: '6px' }}
                 >
                   {isInList ? '✓ My List' : '+ My List'}
                 </button>
 
                 <Link
                   to={detailPath}
-                  className="inline-flex items-center rounded-md border border-white/20 bg-white/10 px-4 py-2 text-sm font-bold text-white"
-                  style={{ backgroundColor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}
+                  className="inline-flex items-center rounded-md border border-white/25 bg-black/55 px-4 py-2 text-sm font-bold text-white"
+                  style={{ backgroundColor: 'rgba(0,0,0,0.55)', color: '#ffffff', marginBottom: '6px' }}
                 >
                   More Info
                 </Link>
               </div>
 
               {slide.overview && (
-                <p className="mt-3 line-clamp-2 text-xs sm:text-sm leading-relaxed text-zinc-300">
+                <p className="mt-2.5 line-clamp-2 text-xs sm:text-sm leading-relaxed text-zinc-300" style={{ color: '#d4d4d8' }}>
                   {slide.overview}
                 </p>
               )}
             </div>
 
-            {/* Bottom-right featured slide switcher */}
-            {effectiveSlides.length > 1 && (
-              <div className="mt-3 flex items-center justify-between sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => go(-1)}
-                  aria-label="Previous featured title"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white"
-                  style={{ marginRight: '8px' }}
-                >
-                  ‹
-                </button>
-                <span className="text-[11px] font-bold text-zinc-400" style={{ marginRight: '8px' }}>
-                  {active + 1} / {effectiveSlides.length}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => go(1)}
-                  aria-label="Next featured title"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white"
-                >
-                  ›
-                </button>
+            {/* Right Vertical Featured Selector Rail (Netflix TV style) */}
+            {spotlightChoices.length > 1 && (
+              <div className="hidden md:flex flex-col items-end" style={{ width: '215px' }}>
+                <div className="mb-1.5 flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => go(-1)}
+                    aria-label="Previous featured"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-black/75 text-xs font-bold text-white"
+                    style={{ marginRight: '6px' }}
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => go(1)}
+                    aria-label="Next featured"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-black/75 text-xs font-bold text-white"
+                  >
+                    ›
+                  </button>
+                </div>
+
+                {spotlightChoices.map((choice, idx) => {
+                  const selected = idx === active;
+                  return (
+                    <button
+                      key={choice.id || idx}
+                      type="button"
+                      onClick={() => setActive(idx)}
+                      className={`flex w-full items-center overflow-hidden rounded-lg border p-1.5 text-left ${
+                        selected ? 'border-[#e50914] bg-black/85' : 'border-white/15 bg-black/55 hover:border-white/40'
+                      }`}
+                      style={{
+                        backgroundColor: selected ? 'rgba(15, 15, 20, 0.92)' : 'rgba(10, 12, 18, 0.72)',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      <img
+                        src={choice.backdrop_path || choice.poster_path || FALLBACK_BACKDROP}
+                        alt={choice.title || choice.name || ''}
+                        className="shrink-0 rounded object-cover"
+                        style={{ width: '56px', height: '34px', marginRight: '8px' }}
+                      />
+                      <span
+                        className="line-clamp-1 text-[11px] font-bold text-white"
+                        style={{ color: selected ? '#ffffff' : '#d4d4d8' }}
+                      >
+                        {choice.title || choice.name}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
         </section>
       )}
 
-      {/* Immediately Visible Netflix TV Landscape Rows */}
+      {/* Landscape Card Rows Immediately Visible Below Hero */}
       <div className="pt-2">
         {continueWatching.length > 0 && (
-          <TvLandscapeRow title="Continue Watching" items={continueWatching} />
+          <TvLandscapeRow eyebrow="Pick up where you left off" title="Continue Watching" items={continueWatching} />
         )}
         {publicParties.length > 0 && (
           <TvLandscapeRow
+            eyebrow="Live public rooms"
             title="Watch with me?"
             items={publicParties}
             isRedParty
@@ -381,11 +447,11 @@ export default function TvHomeView({ data, continueWatching = [], publicParties 
           />
         )}
         {data.recommended?.length > 0 && (
-          <TvLandscapeRow title="Recommended For You" items={data.recommended} />
+          <TvLandscapeRow eyebrow="Based on your picks" title="Recommended For You" items={data.recommended} />
         )}
-        <TvLandscapeRow title="Trending Now" items={data.trending} />
-        <TvLandscapeRow title="Popular on NARMAX" items={data.popular} />
-        <TvLandscapeRow title="Top Rated" items={data.topRated} />
+        <TvLandscapeRow eyebrow="Now playing" title="Trending Now" items={data.trending} />
+        <TvLandscapeRow eyebrow="Most watched" title="Popular on NARMAX" items={data.popular} />
+        <TvLandscapeRow eyebrow="Critics & audience" title="Top Rated" items={data.topRated} />
         {(data.categories || []).slice(0, 4).map((cat) => (
           <TvLandscapeRow
             key={cat.genre.id}
