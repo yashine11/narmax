@@ -4,11 +4,13 @@ import api from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Helmet } from 'react-helmet-async';
 import ThreadedComments from '../components/ThreadedComments.jsx';
+import { useTvMode } from '../lib/tvMode.js';
 import toast from 'react-hot-toast';
 
 export default function MovieDetail() {
   const { id } = useParams();
   const { user } = useAuth();
+  const tvMode = useTvMode();
   const outlet = useOutletContext();
   const kids = outlet?.kids === true;
   const base = kids ? '/kids' : '';
@@ -155,9 +157,9 @@ export default function MovieDetail() {
         <meta name="description" content={movie.overview ? movie.overview.slice(0, 160) : `Watch ${movie.title} on NARMAX`} />
       </Helmet>
 
-      {/* Hero Banner */}
+      {/* Hero Banner (Picture-only in TV Mode to avoid broken/laggy YouTube iframes on Smart TVs) */}
       <div className="relative min-h-[60vh] lg:min-h-[70vh] flex items-end pb-12 pt-28 overflow-hidden">
-        {movie.trailer?.key ? (
+        {!tvMode && movie.trailer?.key ? (
           /* ── YouTube Trailer Background ── */
           <>
             <iframe

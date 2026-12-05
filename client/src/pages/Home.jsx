@@ -11,6 +11,7 @@ import ScrollArrows from '../components/ScrollArrows.jsx';
 import { useHorizontalScroll } from '../hooks/useHorizontalScroll.js';
 import { readFastCache, writeFastCache } from '../lib/fastCache.js';
 import { useTvMode } from '../lib/tvMode.js';
+import TvHomeView from '../components/tv/TvHomeView.jsx';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
@@ -215,6 +216,21 @@ export default function Home() {
   }
 
   if (!data) return <SkeletonHome />;
+
+  if (tvMode) {
+    return (
+      <>
+        <Helmet>
+          <title>NARMAX TV — Stream Movies &amp; TV Shows</title>
+        </Helmet>
+        <TvHomeView
+          data={data}
+          continueWatching={continueWatching}
+          publicParties={publicParties}
+        />
+      </>
+    );
+  }
 
   return (
     <div>

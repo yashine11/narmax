@@ -4,11 +4,13 @@ import api from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Helmet } from 'react-helmet-async';
 import ThreadedComments from '../components/ThreadedComments.jsx';
+import { useTvMode } from '../lib/tvMode.js';
 import toast from 'react-hot-toast';
 
 export default function TvDetail() {
   const { id } = useParams();
   const { user } = useAuth();
+  const tvMode = useTvMode();
   const [show, setShow] = useState(null);
   const [comments, setComments] = useState([]);
   const [movieId, setMovieId] = useState(null);
@@ -41,14 +43,23 @@ export default function TvDetail() {
   }, [muted, volume]);
 
   const scrollEpisodes = (direction) => {
-    if (!episodesRailRef.current) return;
+    const el = episodesRailRef.current;
+    if (!el) return;
     const scrollAmount = 640;
-    episodesRailRef.current.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
+    try {
+      el.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
+    } catch {
+      el.scrollLeft += direction * scrollAmount;
+    }
   };
 
   useEffect(() => {
-    if (episodesRailRef.current) {
-      episodesRailRef.current.scrollTo({ left: 0, behavior: 'smooth' });
+    const el = episodesRailRef.current;
+    if (!el) return;
+    try {
+      el.scrollTo({ left: 0, behavior: 'smooth' });
+    } catch {
+      el.scrollLeft = 0;
     }
   }, [seasonNum]);
 
@@ -187,9 +198,9 @@ export default function TvDetail() {
         <meta name="description" content={show.overview ? show.overview.slice(0, 160) : `Watch ${show.title} on NARMAX`} />
       </Helmet>
 
-      {/* Hero Banner */}
+      {/* Hero Banner (Picture-only in TV Mode to avoid broken/laggy YouTube iframes on Smart TVs) */}
       <div className="relative min-h-[60vh] lg:min-h-[70vh] flex items-end pb-12 pt-28 overflow-hidden">
-        {show.trailer?.key ? (
+        {!tvMode && show.trailer?.key ? (
           /* ── YouTube Trailer Background ── */
           <>
             <iframe

@@ -4,9 +4,12 @@ import Navbar from './Navbar.jsx';
 import AdSlot from './AdSlot.jsx';
 import RouteLoadingBar from './RouteLoadingBar.jsx';
 import Logo, { SnowyBrandText } from './Logo.jsx';
+import TvSidebar from './tv/TvSidebar.jsx';
+import { useTvMode } from '../lib/tvMode.js';
 
 export default function Layout() {
   const [showTopBtn, setShowTopBtn] = useState(false);
+  const tvMode = useTvMode();
 
   useEffect(() => {
     const onScroll = () => setShowTopBtn(window.scrollY > 650);
@@ -23,7 +26,7 @@ export default function Layout() {
   };
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-black" style={{ backgroundColor: '#000000', color: '#ffffff' }}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[9999] focus:rounded-full focus:bg-narmax-cyan focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-black"
@@ -31,11 +34,14 @@ export default function Layout() {
         Skip to content
       </a>
       <RouteLoadingBar />
-      <Navbar />
-      <main id="main-content" className="pt-16 sm:pt-20">
+      {tvMode ? <TvSidebar /> : <Navbar />}
+      <main id="main-content" className={tvMode ? 'min-h-screen' : 'pt-16 sm:pt-20'} style={tvMode ? { paddingLeft: '68px' } : undefined}>
         <Outlet />
       </main>
-      <footer className="mt-16 border-t border-white/10 bg-black/85 relative z-10">
+      <footer
+        className="mt-16 border-t border-white/10 bg-black/85 relative z-10"
+        style={tvMode ? { paddingLeft: '68px' } : undefined}
+      >
         <div className="mx-auto grid max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] grid-cols-1 gap-6 px-4 py-10 sm:grid-cols-2 sm:px-8 lg:grid-cols-4 tv:gap-12 tv:px-12">
           <div>
             <div className="flex items-center gap-2.5">
