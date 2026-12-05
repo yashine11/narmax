@@ -158,7 +158,7 @@ export default function MovieDetail() {
       </Helmet>
 
       {/* Hero Banner (Picture-only in TV Mode to avoid broken/laggy YouTube iframes on Smart TVs) */}
-      <div className="relative min-h-[60vh] lg:min-h-[70vh] flex items-end pb-12 pt-28 overflow-hidden">
+      <div className={`relative flex items-end overflow-hidden ${tvMode ? 'min-h-[340px] pt-8 pb-8' : 'min-h-[60vh] lg:min-h-[70vh] pb-12 pt-28'}`}>
         {!tvMode && movie.trailer?.key ? (
           /* ── YouTube Trailer Background ── */
           <>
@@ -218,54 +218,73 @@ export default function MovieDetail() {
           </>
         ) : movie.backdrop_path ? (
           <div
-            className="absolute inset-0 bg-cover bg-center"
+            className="absolute top-0 right-0 bottom-0 left-0 bg-cover bg-center"
             style={{ backgroundImage: `url(${movie.backdrop_path})` }}
           />
         ) : null}
-        <div className="cine-vignette-hero" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/60 to-transparent" />
+        <div className="cine-vignette-hero absolute top-0 right-0 bottom-0 left-0" />
+        <div
+          className="absolute top-0 right-0 bottom-0 left-0"
+          style={{ background: 'linear-gradient(to top, #09090b 0%, rgba(9, 9, 11, 0.72) 55%, rgba(9, 9, 11, 0.12) 100%)' }}
+        />
 
-        <div className="relative z-10 max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] mx-auto px-4 sm:px-8 tv:px-24 w-full">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-end">
+        <div className={`relative z-10 max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] mx-auto w-full ${tvMode ? 'px-4 sm:px-7' : 'px-4 sm:px-8 tv:px-24'}`}>
+          <div className={tvMode ? 'flex flex-wrap items-end justify-between' : 'grid grid-cols-1 lg:grid-cols-3 gap-8 items-end'}>
             {/* Left: Title, Badges, Overview, Play */}
-            <div className="lg:col-span-2 space-y-4">
-              <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold">
-                <span className="bg-[#f5c518] text-black px-2.5 py-0.5 rounded font-black tracking-wider">
+            <div className={tvMode ? 'w-full lg:w-[64%] space-y-4 mb-6 lg:mb-0' : 'lg:col-span-2 space-y-4'}>
+              <div className="flex flex-wrap items-center text-xs font-bold">
+                <span
+                  className="bg-[#f5c518] text-black px-2.5 py-0.5 rounded font-black tracking-wider"
+                  style={{ backgroundColor: '#f5c518', color: '#000000', marginRight: '8px', marginBottom: '6px' }}
+                >
                   IMDb {movie.vote_average?.toFixed(1) || 'N/A'}
                 </span>
-                <span className="text-zinc-300 bg-white/10 px-2.5 py-0.5 rounded backdrop-blur">
+                <span
+                  className="text-zinc-200 bg-white/15 px-2.5 py-0.5 rounded"
+                  style={{ color: '#e4e4e7', marginRight: '8px', marginBottom: '6px' }}
+                >
                   {movie.release_date?.slice(0, 4) || 'Movie'}
                 </span>
                 {movie.runtime && (
-                  <span className="text-zinc-300 bg-white/10 px-2.5 py-0.5 rounded backdrop-blur">
+                  <span
+                    className="text-zinc-200 bg-white/15 px-2.5 py-0.5 rounded"
+                    style={{ color: '#e4e4e7', marginRight: '8px', marginBottom: '6px' }}
+                  >
                     {movie.runtime} min
                   </span>
                 )}
-                <span className="border border-white/20 text-zinc-300 px-2 py-0.5 rounded text-[11px]">
+                <span
+                  className="border border-white/25 text-zinc-200 px-2 py-0.5 rounded text-[11px]"
+                  style={{ color: '#e4e4e7', marginBottom: '6px' }}
+                >
                   HD
                 </span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl 3xl:text-7xl font-black text-white tracking-tight drop-shadow-md">
+              <h1
+                className="text-3xl sm:text-5xl lg:text-6xl 3xl:text-7xl font-black text-white tracking-tight drop-shadow-md"
+                style={{ color: '#ffffff' }}
+              >
                 {movie.title}
               </h1>
 
               {movie.genres?.length > 0 && (
-                <p className="text-xs text-zinc-400 font-medium">
+                <p className="text-xs text-zinc-300 font-medium" style={{ color: '#d4d4d8' }}>
                   {movie.genres.map((g) => g.name).join(' • ')}
                 </p>
               )}
 
-              <p className="text-sm sm:text-base text-zinc-300 max-w-3xl line-clamp-3 leading-relaxed drop-shadow">
+              <p className="text-sm sm:text-base text-zinc-200 max-w-3xl line-clamp-3 leading-relaxed drop-shadow" style={{ color: '#e4e4e7' }}>
                 {movie.overview}
               </p>
 
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center pt-2">
                 <Link
                   to={`${base}/watch/${id}`}
                   className="cine-play-pill text-sm sm:text-base"
+                  style={{ backgroundColor: '#ffffff', color: '#000000', marginRight: '12px' }}
                 >
-                  <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5" style={{ marginRight: '6px' }}>
                     <path d="M8 5v14l11-7z" />
                   </svg>
                   Watch Now
@@ -291,7 +310,10 @@ export default function MovieDetail() {
             </div>
 
             {/* Right: Movie Information Card */}
-            <div className="bg-zinc-900/80 border border-white/10 rounded-2xl p-5 backdrop-blur-md space-y-3 text-xs">
+            <div
+              className={`border border-white/15 rounded-2xl p-5 space-y-3 text-xs ${tvMode ? 'w-full lg:w-[33%]' : 'bg-zinc-900/80 backdrop-blur-md'}`}
+              style={{ backgroundColor: 'rgba(15, 18, 26, 0.92)' }}
+            >
               <h3 className="text-sm font-extrabold text-white tracking-wide uppercase border-b border-white/10 pb-2">
                 Movie Information
               </h3>
@@ -322,15 +344,18 @@ export default function MovieDetail() {
 
       {movie.cast?.length > 0 && (
         <section className="max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] mx-auto px-4 sm:px-8 tv:px-24 py-10 border-t border-zinc-900">
-          <h2 className="text-xl font-bold mb-4">Cast</h2>
-          <div className="flex gap-4 overflow-x-auto row-scroll pb-2">
+          <h2 className="text-xl font-bold mb-4 text-white" style={{ color: '#ffffff' }}>Cast</h2>
+          <div className="tv-cast-rail flex gap-4 overflow-x-auto row-scroll pb-2">
             {movie.cast.map((c) => (
               <Link
                 key={`${c.id}-${c.character}`}
                 to={`/person/${c.id}`}
                 className="shrink-0 w-28 text-center group"
               >
-                <div className="aspect-[2/3] rounded-lg overflow-hidden bg-zinc-800 mb-2 ring-1 ring-white/10 group-hover:ring-narmax-red/60 transition">
+                <div
+                  className="aspect-[2/3] rounded-lg overflow-hidden bg-zinc-800 mb-2 ring-1 ring-white/10 group-hover:ring-narmax-red/60 transition"
+                  style={tvMode ? { width: '112px', height: '168px' } : undefined}
+                >
                   {c.profile_path ? (
                     <img src={c.profile_path} alt="" className="w-full h-full object-cover" loading="lazy" />
                   ) : (

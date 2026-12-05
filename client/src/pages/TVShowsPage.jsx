@@ -9,6 +9,7 @@ import Pagination from '../components/Pagination.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useProgress } from '../context/ProgressContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
+import { useTvMode } from '../lib/tvMode.js';
 import { FILTER_ALL, buildLanguageOptions, buildYearOptions, createFilters } from '../lib/catalogFilters.js';
 
 const PAGE_SIZE = 20;
@@ -18,6 +19,7 @@ export default function TVShowsPage() {
   const { user } = useAuth();
   const { getProgress } = useProgress();
   const { cardStyle } = usePreferences() || {};
+  const tvMode = useTvMode();
   const isLandscape = cardStyle === 'backdrops';
   const [genres, setGenres] = useState([]);
   const [results, setResults] = useState([]);
@@ -180,17 +182,17 @@ export default function TVShowsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-black pt-20 pb-32 sm:pt-24">
+    <div className={`min-h-screen bg-black ${tvMode ? 'pt-6 pb-20' : 'pt-20 pb-32 sm:pt-24'}`}>
       <Helmet>
         <title>TV Shows — NARMAX</title>
         <meta name="description" content="Watch trending, popular, and top rated TV series on NARMAX." />
       </Helmet>
-      {page === 1 && filters.genre === FILTER_ALL && filters.year === FILTER_ALL && filters.rating === FILTER_ALL && (
+      {!tvMode && page === 1 && filters.genre === FILTER_ALL && filters.year === FILTER_ALL && filters.rating === FILTER_ALL && (
         <PersonalizedRow kind="tv" title="Picked For You" />
       )}
-      <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 sm:px-10 tv:px-24">
-        <div className="mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <h1 className="text-2xl sm:text-3xl 3xl:text-4xl font-black text-white tracking-tight">TV Shows</h1>
+      <div className={`mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] ${tvMode ? 'px-4 sm:px-7' : 'px-4 sm:px-10 tv:px-24'}`}>
+        <div className="mb-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <h1 className="text-2xl sm:text-3xl 3xl:text-4xl font-black text-white tracking-tight" style={{ color: '#ffffff' }}>TV Shows</h1>
           <CatalogFilters
             title="TV filters"
             genres={genres}
@@ -202,20 +204,20 @@ export default function TVShowsPage() {
           />
         </div>
 
-        <div className="mt-8">
+        <div className="mt-6">
           {loading ? (
-            <div className={`grid gap-3 sm:gap-4 ${
+            <div className={tvMode && !isLandscape ? 'tv-browse-grid' : `grid gap-3 sm:gap-4 ${
               isLandscape
                 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
                 : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-7 3xl:grid-cols-8 4xl:grid-cols-10'
             }`}>
-              {Array.from({ length: 10 }).map((_, index) => (
+              {Array.from({ length: 12 }).map((_, index) => (
                 <div key={index} className={`${isLandscape ? 'aspect-video' : 'aspect-[2/3]'} skeleton rounded-[1rem]`} />
               ))}
             </div>
           ) : visibleResults.length > 0 ? (
             <>
-              <div className={`grid gap-3 sm:gap-4 ${
+              <div className={tvMode && !isLandscape ? 'tv-browse-grid' : `grid gap-3 sm:gap-4 ${
                 isLandscape
                   ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
                   : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-7 3xl:grid-cols-8 4xl:grid-cols-10'

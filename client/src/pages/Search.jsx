@@ -7,8 +7,11 @@ import MovieGridCard from '../components/MovieGridCard.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useProgress } from '../context/ProgressContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
+import { useTvMode } from '../lib/tvMode.js';
 import AdSlot from '../components/AdSlot.jsx';
 import Pagination from '../components/Pagination.jsx';
+
+const QUICK_SEARCH_CHIPS = ['Avengers', 'Spider-Man', 'Action', 'Comedy', 'Sci-Fi', 'Horror', 'Batman', 'Anime'];
 
 function mediaKey(item) {
   const mediaType = item?.media_type === 'tv' ? 'tv' : 'movie';
@@ -19,6 +22,7 @@ export default function Search() {
   const { user } = useAuth();
   const { getProgress } = useProgress();
   const { cardStyle } = usePreferences() || {};
+  const tvMode = useTvMode();
   const isLandscape = cardStyle === 'backdrops';
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -26,12 +30,40 @@ export default function Search() {
   const provider = String(params.get('provider') || '').trim();
   const typeParam = String(params.get('type') || 'all').trim();
 
+  const [queryInput, setQueryInput] = useState(q);
   const [results, setResults] = useState([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [favItems, setFavItems] = useState(new Set());
+
+  useEffect(() => {
+    setQueryInput(q);
+  }, [q]);
+
+  const submitQuery = useCallback(
+    (nextText) => {
+      const trimmed = String(nextText || '').trim();
+      const nextParams = {};
+      if (provider && !trimmed) nextParams.provider = provider;
+      if (trimmed) nextParams.q = trimmed;
+      if (typeParam !== 'all') nextParams.type = typeParam;
+      setParams(nextParams);
+    },
+    [provider, setParams, typeParam]
+  );
+
+  useEffect(() => {
+    const trimmed = String(queryInput || '').trim();
+    if (trimmed === q) return undefined;
+    const timer = window.setTimeout(() => {
+      if (trimmed.length >= 2 || trimmed.length === 0) {
+        submitQuery(trimmed);
+      }
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [q, queryInput, submitQuery]);
 
   useEffect(() => {
     if (!user) {
@@ -175,13 +207,78 @@ export default function Search() {
     : 'Search Catalog — NARMAX';
 
   return (
-    <div className="mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 pt-20 pb-32 sm:px-10 tv:px-24 sm:pt-24">
+    <div className={`mx-auto max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] px-4 ${tvMode ? 'pt-6 pb-20 sm:px-7' : 'pt-20 pb-32 sm:px-10 tv:px-24 sm:pt-24'}`}>
       <Helmet>
         <title>{pageTitle}</title>
         <meta name="description" content="Search thousands of movies, TV shows, anime, and entertainment on NARMAX." />
       </Helmet>
-      <div className="glass-panel mb-6 rounded-2xl p-5 sm:p-6 shadow-xl">
-        <h1 className="text-3xl 3xl:text-4xl font-black tracking-tight text-white">Search &amp; Browse</h1>
+      <div
+        className="glass-panel mb-6 rounded-2xl p-5 sm:p-6 shadow-xl"
+        style={{ backgroundColor: 'rgba(12, 14, 22, 0.94)' }}
+      >
+        <h1 className="text-2xl sm:text-3xl 3xl:text-4xl font-black tracking-tight text-white" style={{ color: '#ffffff' }}>
+          Search &amp; Browse
+        </h1>
+
+        {/* Dedicated On-Page Search Bar (Essential for Smart TV / Remote typing) */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitQuery(queryInput);
+          }}
+          className="mt-4 flex flex-wrap items-center"
+        >
+          <input
+            type="search"
+            value={queryInput}
+            onChange={(e) => setQueryInput(e.target.value)}
+            autoFocus={tvMode && !q && !provider}
+            placeholder="Search movies, TV shows, anime, actors..."
+            className="min-w-0 flex-1 rounded-xl border border-white/25 bg-black/80 px-4 py-3 text-sm sm:text-base text-white placeholder-zinc-400 outline-none focus:border-narmax-cyan"
+            style={{ backgroundColor: '#07090f', color: '#ffffff', minWidth: '220px', marginRight: '10px', marginBottom: '8px' }}
+          />
+          <button
+            type="submit"
+            className="rounded-xl bg-[#e50914] px-6 py-3 text-sm font-black text-white transition hover:bg-red-700"
+            style={{ backgroundColor: '#e50914', color: '#ffffff', marginRight: '8px', marginBottom: '8px' }}
+          >
+            Search
+          </button>
+          {queryInput && (
+            <button
+              type="button"
+              onClick={() => {
+                setQueryInput('');
+                submitQuery('');
+              }}
+              className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white"
+              style={{ color: '#ffffff', marginBottom: '8px' }}
+            >
+              Clear
+            </button>
+          )}
+        </form>
+
+        {/* Quick Search Chips */}
+        {!q && !provider && (
+          <div className="mt-3 flex flex-wrap items-center">
+            {QUICK_SEARCH_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => {
+                  setQueryInput(chip);
+                  submitQuery(chip);
+                }}
+                className="rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-bold text-zinc-200 hover:border-narmax-cyan hover:text-white"
+                style={{ marginRight: '8px', marginBottom: '8px' }}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        )}
+
         {provider ? (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="text-sm text-zinc-300">
@@ -195,14 +292,12 @@ export default function Search() {
           </div>
         ) : q ? (
           <p className="mt-2 text-sm text-zinc-300">
-            Showing all related results for <span className="font-semibold text-white">"{q}"</span>
+            Showing results for <span className="font-semibold text-white">"{q}"</span>
           </p>
-        ) : (
-          <p className="mt-2 text-sm text-zinc-400">Type in the top search bar to discover movies, TV shows, cast, and related matches.</p>
-        )}
+        ) : null}
 
         {/* Quick Category Filter Switcher Tabs */}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center">
           {[
             { id: 'all', label: 'All' },
             { id: 'movie', label: 'Movies' },
@@ -211,12 +306,14 @@ export default function Search() {
           ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
               onClick={() => handleTypeChange(tab.id)}
               className={`rounded-full px-4 py-1.5 text-xs font-bold transition-all duration-200 ${
                 typeParam === tab.id
-                  ? 'border border-narmax-cyan bg-narmax-cyan/20 text-narmax-cyan shadow-[0_0_12px_rgba(86,207,225,0.3)] scale-105'
-                  : 'border border-white/10 bg-black/40 text-zinc-400 hover:border-white/20 hover:text-white'
+                  ? 'border border-narmax-cyan bg-narmax-cyan/20 text-narmax-cyan shadow-[0_0_12px_rgba(86,207,225,0.3)]'
+                  : 'border border-white/15 bg-black/40 text-zinc-300 hover:border-white/25 hover:text-white'
               }`}
+              style={{ marginRight: '8px', marginBottom: '6px' }}
             >
               {tab.label}
             </button>
@@ -228,7 +325,7 @@ export default function Search() {
       </div>
 
       {loading ? (
-        <div className={`grid gap-4 ${
+        <div className={tvMode && !isLandscape ? 'tv-browse-grid' : `grid gap-4 ${
           isLandscape
             ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
             : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 3xl:grid-cols-8 4xl:grid-cols-10'
@@ -241,7 +338,7 @@ export default function Search() {
         <>
           {results.length > 0 ? (
             <>
-              <div className={`grid gap-3 sm:gap-4 ${
+              <div className={tvMode && !isLandscape ? 'tv-browse-grid' : `grid gap-3 sm:gap-4 ${
                 isLandscape
                   ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
                   : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 3xl:grid-cols-8 4xl:grid-cols-10'

@@ -432,8 +432,16 @@ export default function WatchPage() {
             activeIdxRef.current = keepActiveIdx;
             setActiveIdx(keepActiveIdx);
           } else if (!keepActiveIdx) {
-            activeIdxRef.current = 0;
-            setActiveIdx(0);
+            // In TV Mode (solo), prefer ad-free / TV-friendly server first (vidsrc.sbs -> moviesapi -> server 1)
+            let initialIdx = 0;
+            if (tvMode && !partyCode && nextSources.length > 0) {
+              const noAdsIdx = nextSources.findIndex((s) => s.id === 'vidsrc_sbs');
+              const moviesApiIdx = nextSources.findIndex((s) => s.id === 'moviesapi_main');
+              if (noAdsIdx >= 0) initialIdx = noAdsIdx;
+              else if (moviesApiIdx >= 0) initialIdx = moviesApiIdx;
+            }
+            activeIdxRef.current = initialIdx;
+            setActiveIdx(initialIdx);
           }
           setIframeReloadKey((k) => k + 1);
           if (nextSources.length === 0) {
@@ -448,7 +456,7 @@ export default function WatchPage() {
           toast.error('Could not resolve player');
         });
     },
-    [episode, id, meta?.imdb_id, partyCode, resumeStorageKey, runtimeMinutes, season, type]
+    [episode, id, meta?.imdb_id, partyCode, resumeStorageKey, runtimeMinutes, season, tvMode, type]
   );
 
   // Instant in-place source seek when sources are already fetched (eliminates extra API RTT)
@@ -506,8 +514,8 @@ export default function WatchPage() {
 
   const tryNextSource = useCallback(() => {
     if (isPartyGuest) return;
-    if (activeIdx < sources.length - 1) {
-      pickSource(activeIdx + 1);
+    if (sources.length > 1) {
+      pickSource((activeIdx + 1) % sources.length);
       return;
     }
     toast.error('No more sources available');
@@ -1111,6 +1119,8 @@ export default function WatchPage() {
                   }}
                   allow="autoplay; fullscreen; picture-in-picture; encrypted-media; accelerometer; gyroscope"
                   allowFullScreen
+                  webkitallowfullscreen="true"
+                  mozallowfullscreen="true"
                   onLoad={handleIframeLoad}
                 />
               ) : (
@@ -1270,6 +1280,27 @@ export default function WatchPage() {
 
                 {/* Streaming Source Selector Bar */}
                 <div>
+                  {tvMode && !isPartyGuest && (
+                    <div
+                      className="mb-3 flex flex-wrap items-center justify-between rounded-xl border border-narmax-cyan/30 bg-narmax-cyan/10 px-3.5 py-2 text-xs text-zinc-200"
+                      style={{ backgroundColor: 'rgba(8, 35, 45, 0.72)' }}
+                    >
+                      <span style={{ color: '#e4e4e7', marginRight: '8px' }}>
+                        TV Tip: If a server stays black or won&apos;t play, switch Server below or open directly in TV Browser.
+                      </span>
+                      {src && (
+                        <a
+                          href={src}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-full bg-[#e50914] px-3.5 py-1 text-[11px] font-black text-white"
+                          style={{ backgroundColor: '#e50914', color: '#ffffff' }}
+                        >
+                          Open Direct Player ↗
+                        </a>
+                      )}
+                    </div>
+                  )}
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="flex h-2 w-2 rounded-full bg-narmax-cyan animate-pulse" />

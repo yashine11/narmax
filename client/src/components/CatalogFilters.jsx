@@ -6,7 +6,7 @@ function CineFilterPill({ label, value, options, onChange }) {
   const isFiltered = value !== FILTER_ALL;
 
   return (
-    <div className="relative inline-flex items-center">
+    <div className="relative inline-flex items-center" style={{ marginRight: '8px', marginBottom: '8px' }}>
       <select
         value={value}
         onChange={onChange}

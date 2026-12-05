@@ -769,6 +769,73 @@ html.is-tv {
   }
 }
 
+/* Compact 5-to-7 column browse grid for TV Mode + pre-Chrome-57 flexbox fallback (fixes huge cards) */
+.tv-browse-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -6px;
+  margin-right: -6px;
+}
+.tv-browse-grid > * {
+  width: 20%;
+  padding: 6px;
+  box-sizing: border-box;
+}
+@media (max-width: 720px) {
+  .tv-browse-grid > * {
+    width: 33.3333%;
+  }
+}
+@media (min-width: 1200px) {
+  .tv-browse-grid > * {
+    width: 16.6666%;
+  }
+}
+@media (min-width: 1600px) {
+  .tv-browse-grid > * {
+    width: 14.2857%;
+  }
+}
+
+@supports (display: grid) {
+  .tv-browse-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .tv-browse-grid > * {
+    width: auto;
+    padding: 0;
+  }
+  @media (min-width: 640px) {
+    .tv-browse-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+  }
+  @media (min-width: 1180px) {
+    .tv-browse-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 16px;
+    }
+  }
+  @media (min-width: 1600px) {
+    .tv-browse-grid {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 18px;
+    }
+  }
+}
+
+.is-tv .tv-cast-rail {
+  gap: 0 !important;
+}
+.is-tv .tv-cast-rail > * + * {
+  margin-left: 14px !important;
+}
+
 .is-tv .cine-capsule-bar {
   background: rgba(12, 14, 20, 0.96) !important;
   padding: 4px 8px !important;

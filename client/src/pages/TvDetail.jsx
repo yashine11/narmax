@@ -199,7 +199,7 @@ export default function TvDetail() {
       </Helmet>
 
       {/* Hero Banner (Picture-only in TV Mode to avoid broken/laggy YouTube iframes on Smart TVs) */}
-      <div className="relative min-h-[60vh] lg:min-h-[70vh] flex items-end pb-12 pt-28 overflow-hidden">
+      <div className={`relative flex items-end overflow-hidden ${tvMode ? 'min-h-[340px] pt-8 pb-8' : 'min-h-[60vh] lg:min-h-[70vh] pb-12 pt-28'}`}>
         {!tvMode && show.trailer?.key ? (
           /* ── YouTube Trailer Background ── */
           <>
@@ -258,59 +258,78 @@ export default function TvDetail() {
           </>
         ) : show.backdrop_path ? (
           <div
-            className="absolute inset-0 bg-cover bg-center"
+            className="absolute top-0 right-0 bottom-0 left-0 bg-cover bg-center"
             style={{ backgroundImage: `url(${show.backdrop_path})` }}
           />
         ) : null}
-        <div className="cine-vignette-hero" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/60 to-transparent" />
+        <div className="cine-vignette-hero absolute top-0 right-0 bottom-0 left-0" />
+        <div
+          className="absolute top-0 right-0 bottom-0 left-0"
+          style={{ background: 'linear-gradient(to top, #09090b 0%, rgba(9, 9, 11, 0.72) 55%, rgba(9, 9, 11, 0.12) 100%)' }}
+        />
 
-        <div className="relative z-10 max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] mx-auto px-4 sm:px-8 tv:px-24 w-full">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-end">
+        <div className={`relative z-10 max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] mx-auto w-full ${tvMode ? 'px-4 sm:px-7' : 'px-4 sm:px-8 tv:px-24'}`}>
+          <div className={tvMode ? 'flex flex-wrap items-end justify-between' : 'grid grid-cols-1 lg:grid-cols-3 gap-8 items-end'}>
             {/* Left: Title, Metadata, Action Buttons */}
-            <div className="lg:col-span-2 space-y-4">
+            <div className={tvMode ? 'w-full lg:w-[64%] space-y-4 mb-6 lg:mb-0' : 'lg:col-span-2 space-y-4'}>
               {/* Badges */}
-              <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold">
-                <span className="bg-[#f5c518] text-black px-2.5 py-0.5 rounded font-black tracking-wider">
+              <div className="flex flex-wrap items-center text-xs font-bold">
+                <span
+                  className="bg-[#f5c518] text-black px-2.5 py-0.5 rounded font-black tracking-wider"
+                  style={{ backgroundColor: '#f5c518', color: '#000000', marginRight: '8px', marginBottom: '6px' }}
+                >
                   IMDb {show.vote_average?.toFixed(1) || 'N/A'}
                 </span>
-                <span className="text-zinc-300 bg-white/10 px-2.5 py-0.5 rounded backdrop-blur">
+                <span
+                  className="text-zinc-200 bg-white/15 px-2.5 py-0.5 rounded"
+                  style={{ color: '#e4e4e7', marginRight: '8px', marginBottom: '6px' }}
+                >
                   {show.release_date?.slice(0, 4) || show.first_air_date?.slice(0, 4) || 'TV'}
                 </span>
                 {show.number_of_seasons != null && (
-                  <span className="text-zinc-300 bg-white/10 px-2.5 py-0.5 rounded backdrop-blur">
+                  <span
+                    className="text-zinc-200 bg-white/15 px-2.5 py-0.5 rounded"
+                    style={{ color: '#e4e4e7', marginRight: '8px', marginBottom: '6px' }}
+                  >
                     {show.number_of_seasons} Season{show.number_of_seasons > 1 ? 's' : ''}
                   </span>
                 )}
-                <span className="border border-white/20 text-zinc-300 px-2 py-0.5 rounded text-[11px]">
+                <span
+                  className="border border-white/25 text-zinc-200 px-2 py-0.5 rounded text-[11px]"
+                  style={{ color: '#e4e4e7', marginBottom: '6px' }}
+                >
                   HD
                 </span>
               </div>
 
               {/* Title */}
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl 3xl:text-7xl font-black text-white tracking-tight drop-shadow-md">
+              <h1
+                className="text-3xl sm:text-5xl lg:text-6xl 3xl:text-7xl font-black text-white tracking-tight drop-shadow-md"
+                style={{ color: '#ffffff' }}
+              >
                 {show.title}
               </h1>
 
               {/* Genres */}
               {show.genres?.length > 0 && (
-                <p className="text-xs text-zinc-400 font-medium">
+                <p className="text-xs text-zinc-300 font-medium" style={{ color: '#d4d4d8' }}>
                   {show.genres.map((g) => g.name).join(' • ')}
                 </p>
               )}
 
               {/* Overview */}
-              <p className="text-sm sm:text-base text-zinc-300 max-w-3xl line-clamp-3 leading-relaxed drop-shadow">
+              <p className="text-sm sm:text-base text-zinc-200 max-w-3xl line-clamp-3 leading-relaxed drop-shadow" style={{ color: '#e4e4e7' }}>
                 {show.overview}
               </p>
 
               {/* Actions */}
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center pt-2">
                 <Link
                   to={`/watch/${id}?type=tv&season=${seasonNum}&episode=1`}
                   className="cine-play-pill text-sm sm:text-base"
+                  style={{ backgroundColor: '#ffffff', color: '#000000', marginRight: '12px' }}
                 >
-                  <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5" style={{ marginRight: '6px' }}>
                     <path d="M8 5v14l11-7z" />
                   </svg>
                   Play S{seasonNum} E1
@@ -321,6 +340,7 @@ export default function TvDetail() {
                   onClick={toggleList}
                   className={`cine-icon-circle ${inList ? 'border-narmax-red text-narmax-red' : ''}`}
                   title={inList ? 'Remove from My List' : 'Add to My List'}
+                  style={{ marginRight: '10px' }}
                 >
                   {inList ? (
                     <svg viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
@@ -346,7 +366,10 @@ export default function TvDetail() {
             </div>
 
             {/* Right: Cinejoy Series Information Card */}
-            <div className="bg-zinc-900/80 border border-white/10 rounded-2xl p-5 backdrop-blur-md space-y-3 text-xs">
+            <div
+              className={`border border-white/15 rounded-2xl p-5 space-y-3 text-xs ${tvMode ? 'w-full lg:w-[33%]' : 'bg-zinc-900/80 backdrop-blur-md'}`}
+              style={{ backgroundColor: 'rgba(15, 18, 26, 0.92)' }}
+            >
               <h3 className="text-sm font-extrabold text-white tracking-wide uppercase border-b border-white/10 pb-2">
                 Series Information
               </h3>
@@ -382,10 +405,13 @@ export default function TvDetail() {
       {show.cast?.length > 0 && (
         <section className="max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] mx-auto px-4 sm:px-8 tv:px-24 py-8 border-t border-white/5">
           <h2 className="text-lg font-black text-white mb-4 tracking-tight">Top Cast</h2>
-          <div className="flex gap-4 overflow-x-auto row-scroll pb-2">
+          <div className="tv-cast-rail flex gap-4 overflow-x-auto row-scroll pb-2">
             {show.cast.map((c) => (
               <Link key={`${c.id}-${c.character}`} to={`/person/${c.id}`} className="shrink-0 w-24 sm:w-28 text-center group">
-                <div className="aspect-[2/3] rounded-xl overflow-hidden bg-zinc-800 mb-2 ring-1 ring-white/10 group-hover:ring-narmax-red transition">
+                <div
+                  className="aspect-[2/3] rounded-xl overflow-hidden bg-zinc-800 mb-2 ring-1 ring-white/10 group-hover:ring-narmax-red transition"
+                  style={tvMode ? { width: '104px', height: '156px' } : undefined}
+                >
                   {c.profile_path ? (
                     <img src={c.profile_path} alt="" className="w-full h-full object-cover" loading="lazy" />
                   ) : (
@@ -422,6 +448,7 @@ export default function TvDetail() {
                         ? 'bg-narmax-red border-narmax-red text-white shadow-md shadow-red-900/40'
                         : 'bg-zinc-900 border-white/10 text-zinc-300 hover:border-white/20 hover:text-white'
                     }`}
+                    style={{ marginRight: '8px', marginBottom: '8px' }}
                   >
                     {s.name || `Season ${s.season_number}`}
                     {s.episode_count != null ? ` (${s.episode_count})` : ''}
@@ -493,9 +520,13 @@ export default function TvDetail() {
                   key={ep.id}
                   to={`/watch/${id}?type=tv&season=${seasonNum}&episode=${ep.episode_number}`}
                   className="group shrink-0 snap-start w-[210px] sm:w-[240px] md:w-[260px] 3xl:w-[300px] flex flex-col rounded-xl overflow-hidden bg-zinc-900/80 border border-white/10 hover:border-narmax-red/60 transition-all duration-300 shadow hover:shadow-xl hover:shadow-black/60 hover:-translate-y-1"
+                  style={tvMode ? { marginRight: '12px' } : undefined}
                 >
                   {/* 16:9 Thumbnail */}
-                  <div className="relative aspect-video w-full overflow-hidden bg-zinc-800">
+                  <div
+                    className="relative aspect-video w-full overflow-hidden bg-zinc-800"
+                    style={tvMode ? { height: '126px' } : undefined}
+                  >
                     {ep.still_path ? (
                       <img
                         src={ep.still_path}
