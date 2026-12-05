@@ -30,7 +30,7 @@ const narmaxTvCssCompat = () => ({
       // so Samsung Tizen / older Smart TV WebViews (< Chrome 65) never fall back to black text / transparent backgrounds
       if (decl.value && decl.value.includes('rgb(') && decl.value.includes('/')) {
         const converted = decl.value.replace(
-          /rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*\/\s*([^)]+?)\s*\)/g,
+          /rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*\/\s*((?:[^()]|\([^)]*\))+?)\s*\)/g,
           (_, r, g, b, alphaExpr) => {
             const rawAlpha = alphaExpr.trim();
             if (/^[0-9.]+%?$/.test(rawAlpha)) {
@@ -52,7 +52,7 @@ const narmaxTvCssCompat = () => ({
 
       if (decl.value && decl.value.includes('hsl(') && decl.value.includes('/')) {
         const convertedHsl = decl.value.replace(
-          /hsl\(\s*([0-9.]+(?:deg)?)\s+([0-9.]+%?)\s+([0-9.]+%?)\s*\/\s*([^)]+?)\s*\)/g,
+          /hsl\(\s*([0-9.]+(?:deg)?)\s+([0-9.]+%?)\s+([0-9.]+%?)\s*\/\s*((?:[^()]|\([^)]*\))+?)\s*\)/g,
           (_, h, s, l, alphaExpr) => {
             const rawAlpha = alphaExpr.trim();
             if (/^[0-9.]+%?$/.test(rawAlpha)) {
