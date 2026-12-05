@@ -17,6 +17,7 @@ const ALLOWED_PLAYER_ORIGINS = new Set([
   'https://vaplayer.ru',
   'https://vidsrc-embed.ru',
   'https://vidsrc.me',
+  'https://vidsrc.buzz',
   'https://cinextream.cc',
   'https://cinextream.net',
   'https://vidsrc.sbs',
@@ -25,43 +26,76 @@ const ALLOWED_PLAYER_ORIGINS = new Set([
   'https://autoembed.co',
   'https://www.2embed.cc',
   'https://2embed.cc',
+  'https://www.2embed.stream',
+  'https://2embed.stream',
+  'https://database.gdriveplayer.us',
 ]);
 
-function normalizeTvCompatibleSources(apiSources, { type, id, season, episode, resumeAt }) {
+// TV-Mode ONLY player list: pure ES5/HTML5 embed hosts without Chrome 80+ (?? / ?.) or catch{}
+// syntax crashes and without expired API keys. Original desktop/mobile servers remain untouched.
+function buildTvModeSources({ type, id, season, episode, imdbId, resumeAt }) {
   const s = Math.max(1, Number(season) || 1);
   const e = Math.max(1, Number(episode) || 1);
   const sec = Math.max(0, Math.floor(Number(resumeAt) || 0));
+  const imdb = /^tt\d+$/i.test(String(imdbId || '').trim()) ? String(imdbId).trim().toLowerCase() : '';
+  const vaId = imdb || id;
 
-  const autoembedUrl =
-    type === 'tv'
-      ? `https://autoembed.co/tv/tmdb/${id}-${s}-${e}${sec > 0 ? `?t=${sec}` : ''}`
-      : `https://autoembed.co/movie/tmdb/${id}${sec > 0 ? `?t=${sec}` : ''}`;
-
-  const twoembedUrl =
-    type === 'tv'
-      ? `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`
-      : `https://www.2embed.cc/embed/${id}`;
-
-  const vidsrcMeUrl =
-    type === 'tv'
-      ? `https://vidsrc.me/embed/tv?tmdb=${id}&season=${s}&episode=${e}&autoplay=1${sec > 0 ? `&resumeAt=${sec}` : ''}`
-      : `https://vidsrc.me/embed/movie?tmdb=${id}&autoplay=1${sec > 0 ? `&resumeAt=${sec}` : ''}`;
-
-  const list = Array.isArray(apiSources) ? apiSources.map((src) => ({ ...src })) : [];
-
-  // Replace legacy dead embed hosts cleanly even if backend hasn't redeployed yet
-  for (let i = 0; i < list.length; i += 1) {
-    if (list[i].id === 'cinextream') {
-      list[i] = { id: 'autoembed', label: 'Server 3', badge: 'TV Mirror', url: autoembedUrl };
-    } else if (list[i].id === 'vidsrc_embed_ru') {
-      list[i] = { id: 'vidsrc_me', label: 'Server 5', badge: 'Backup', url: vidsrcMeUrl };
-    } else if (list[i].id === 'vidsrc_sbs') {
-      list[i] = { id: 'twoembed', label: 'Server 6', badge: 'Universal', url: twoembedUrl };
-    } else if (list[i].id === 'codespecters') {
-      list[i].badge = 'TV Ready';
-    }
-  }
-  return list;
+  return [
+    {
+      id: 'vidsrc_buzz',
+      label: 'Server 1',
+      badge: 'TV HD',
+      url:
+        type === 'tv'
+          ? `https://vidsrc.buzz/embed/tv/${id}/${s}/${e}?autoplay=1`
+          : `https://vidsrc.buzz/embed/movie/${id}?autoplay=1`,
+    },
+    {
+      id: 'twoembed',
+      label: 'Server 2',
+      badge: 'TV Mirror',
+      url:
+        type === 'tv'
+          ? `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`
+          : `https://www.2embed.cc/embed/${id}`,
+    },
+    {
+      id: 'twoembed_stream',
+      label: 'Server 3',
+      badge: 'TV Alt',
+      url:
+        type === 'tv'
+          ? `https://www.2embed.stream/embed/tv/${id}/${s}/${e}`
+          : `https://www.2embed.stream/embed/movie/${id}`,
+    },
+    {
+      id: 'gdriveplayer',
+      label: 'Server 4',
+      badge: 'Legacy TV',
+      url:
+        type === 'tv'
+          ? `https://database.gdriveplayer.us/player.php?type=series&tmdb=${id}&season=${s}&episode=${e}`
+          : `https://database.gdriveplayer.us/player.php?tmdb=${id}`,
+    },
+    {
+      id: 'vaplayer_ru',
+      label: 'Server 5',
+      badge: 'Fast HD',
+      url:
+        type === 'tv'
+          ? `https://vaplayer.ru/embed/tv/${vaId}/${s}/${e}${sec > 0 ? `?resumeAt=${sec}` : ''}`
+          : `https://vaplayer.ru/embed/movie/${vaId}${sec > 0 ? `?resumeAt=${sec}` : ''}`,
+    },
+    {
+      id: 'moviesapi_main',
+      label: 'Server 6',
+      badge: 'HD',
+      url:
+        type === 'tv'
+          ? `https://moviesapi.to/tv/${id}/${s}/${e}?theme=e50914${sec > 0 ? `&t=${sec}` : ''}`
+          : `https://moviesapi.to/movie/${id}?theme=e50914${sec > 0 ? `&t=${sec}` : ''}`,
+    },
+  ];
 }
 
 function clampPercent(value) {
@@ -466,31 +500,26 @@ export default function WatchPage() {
           },
         })
         .then((response) => {
-          const nextSources = normalizeTvCompatibleSources(response.data.sources || [], {
-            type,
-            id,
-            season,
-            episode,
-            resumeAt,
-          });
+          const rawSources = response.data.sources || [];
+          const nextSources =
+            tvMode && !partyCode
+              ? buildTvModeSources({
+                  type,
+                  id,
+                  season,
+                  episode,
+                  imdbId: meta?.imdb_id,
+                  resumeAt,
+                })
+              : rawSources;
           sourcesRef.current = nextSources;
           setSources(nextSources);
           if (typeof keepActiveIdx === 'number' && keepActiveIdx >= 0 && keepActiveIdx < nextSources.length) {
             activeIdxRef.current = keepActiveIdx;
             setActiveIdx(keepActiveIdx);
           } else if (!keepActiveIdx) {
-            // In TV Mode (solo), prefer Chrome-47+ safe HTML5 embeds (codespecters -> autoembed -> twoembed -> server 1)
-            let initialIdx = 0;
-            if (tvMode && !partyCode && nextSources.length > 0) {
-              const csIdx = nextSources.findIndex((s) => s.id === 'codespecters');
-              const autoIdx = nextSources.findIndex((s) => s.id === 'autoembed');
-              const twoIdx = nextSources.findIndex((s) => s.id === 'twoembed');
-              if (csIdx >= 0) initialIdx = csIdx;
-              else if (autoIdx >= 0) initialIdx = autoIdx;
-              else if (twoIdx >= 0) initialIdx = twoIdx;
-            }
-            activeIdxRef.current = initialIdx;
-            setActiveIdx(initialIdx);
+            activeIdxRef.current = 0;
+            setActiveIdx(0);
           }
           setIframeReloadKey((k) => k + 1);
           if (nextSources.length === 0) {
@@ -1112,9 +1141,9 @@ export default function WatchPage() {
                   ? {
                       position: 'relative',
                       width: '100%',
-                      height: theaterMode ? '78vh' : '62vh',
-                      minHeight: '300px',
-                      maxHeight: theaterMode ? '640px' : '500px',
+                      height: theaterMode ? '78vh' : '64vh',
+                      minHeight: '320px',
+                      maxHeight: theaterMode ? '760px' : '620px',
                     }
                   : { position: 'relative', width: '100%' }
               }
@@ -1199,7 +1228,21 @@ export default function WatchPage() {
 
               {/* Loading Overlay */}
               {!(isPartyGuest && partyRoom && !partyRoom.is_playing) && (switching || (src && !playerReady)) && (
-                <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-black/80 backdrop-blur-sm">
+                <div
+                  className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-black/80 backdrop-blur-sm"
+                  style={
+                    tvMode
+                      ? {
+                          position: 'absolute',
+                          top: 0,
+                          right: 0,
+                          bottom: 0,
+                          left: 0,
+                          backgroundColor: 'rgba(0, 0, 0, 0.85)',
+                        }
+                      : undefined
+                  }
+                >
                   <div className="h-12 w-12 animate-spin rounded-full border-2 border-narmax-red border-t-transparent" />
                   <p className="text-xs font-semibold uppercase tracking-[0.24em] text-zinc-300">
                     {switching ? 'Connecting to server...' : 'Preparing player...'}
@@ -1207,7 +1250,8 @@ export default function WatchPage() {
                 </div>
               )}
 
-              {/* Floating Frame Controls Overlay (Top Bar inside player) */}
+              {/* Floating Frame Controls Overlay (Top Bar inside player - omitted on TV Mode so player top bar stays unobstructed) */}
+              {!tvMode && (
               <div
                 className={`absolute inset-x-0 top-0 z-40 flex items-center justify-between p-4 bg-gradient-to-b from-black/85 via-black/40 to-transparent transition-opacity duration-300 ${
                   showControls || switching ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -1276,6 +1320,7 @@ export default function WatchPage() {
                   </button>
                 </div>
               </div>
+              )}
             </div>
 
             {/* Under-Player Unified Control Bar */}
@@ -1358,6 +1403,16 @@ export default function WatchPage() {
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center">
+                      {tvMode && !isPartyGuest && (
+                        <button
+                          type="button"
+                          onClick={reloadCurrentSource}
+                          className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold text-white hover:border-narmax-cyan"
+                          style={{ marginRight: '8px' }}
+                        >
+                          Reload Player
+                        </button>
+                      )}
                       {!isPartyGuest && sources.length > 1 && (
                         <button
                           type="button"

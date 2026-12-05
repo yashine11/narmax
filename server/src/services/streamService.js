@@ -61,18 +61,6 @@ function codespectersTv(tmdbId, season, episode, resumeAt) {
   return url;
 }
 
-function withAutoembedParams(url, resumeAt) {
-  const at = ensureResumeAt(resumeAt);
-  if (!at) return url;
-  return `${url}?t=${at}`;
-}
-
-function withVidsrcMeParams(url, resumeAt) {
-  const at = ensureResumeAt(resumeAt);
-  if (!at) return url;
-  return `${url}&resumeAt=${at}`;
-}
-
 // ─── MOVIE SOURCES ─────────────────────────────────────────────────────────────
 function labeledMovie(tmdbId, options = {}) {
   const tmdb = normalizeTmdbId(tmdbId);
@@ -105,33 +93,36 @@ function labeledMovie(tmdbId, options = {}) {
       badge: 'HD',
       url: withThemeAndTime(`https://moviesapi.to/movie/${tmdb}`, resumeAt),
     },
-    // 3. Server 3 — AutoEmbed (Mirror / TV Safe)
+    // 3. Server 3 — Cinextream (Mirror)
     {
-      id: 'autoembed',
+      id: 'cinextream',
       label: 'Server 3',
-      badge: 'TV Mirror',
-      url: withAutoembedParams(`https://autoembed.co/movie/tmdb/${tmdb}`, resumeAt),
+      badge: 'Mirror',
+      url: `https://cinextream.cc/api/embed/movie/${tmdb}?color=e50914`,
     },
-    // 4. Server 4 — CodeSpecters NexStream (TV Compatible)
+    // 4. Server 4 — CodeSpecters (New)
     {
       id: 'codespecters',
       label: 'Server 4',
-      badge: 'TV Ready',
+      badge: 'New',
       url: codespectersMovie(tmdb, resumeAt),
     },
-    // 5. Server 5 — VidSrc.me (Backup)
+    // 5. Server 5 — VidSrc Embed (Backup)
     {
-      id: 'vidsrc_me',
+      id: 'vidsrc_embed_ru',
       label: 'Server 5',
       badge: 'Backup',
-      url: withVidsrcMeParams(`https://vidsrc.me/embed/movie?${vidsrcParams.toString()}`, resumeAt),
+      url: withResumeParam(
+        `https://vidsrc-embed.ru/embed/movie?${vidsrcParams.toString()}`,
+        resumeAt
+      ),
     },
-    // 6. Server 6 — 2Embed (Universal)
+    // 6. Server 6 — VidSrc SBS (No Ads)
     {
-      id: 'twoembed',
+      id: 'vidsrc_sbs',
       label: 'Server 6',
-      badge: 'Universal',
-      url: `https://www.2embed.cc/embed/${tmdb}`,
+      badge: 'No Ads',
+      url: withVidsrcSbsParams(`https://vidsrc.sbs/embed/movie/${tmdb}`, resumeAt),
     },
   ];
 }
@@ -172,33 +163,36 @@ function labeledTv(tmdbId, season, episode, options = {}) {
       badge: 'HD',
       url: withThemeAndTime(`https://moviesapi.to/tv/${tmdb}/${s}/${e}`, resumeAt),
     },
-    // 3. Server 3 — AutoEmbed (Mirror / TV Safe)
+    // 3. Server 3 — Cinextream (Mirror)
     {
-      id: 'autoembed',
+      id: 'cinextream',
       label: 'Server 3',
-      badge: 'TV Mirror',
-      url: withAutoembedParams(`https://autoembed.co/tv/tmdb/${tmdb}-${s}-${e}`, resumeAt),
+      badge: 'Mirror',
+      url: `https://cinextream.cc/api/embed/tv/${tmdb}/${s}/${e}?color=e50914`,
     },
-    // 4. Server 4 — CodeSpecters NexStream (TV Compatible)
+    // 4. Server 4 — CodeSpecters (New)
     {
       id: 'codespecters',
       label: 'Server 4',
-      badge: 'TV Ready',
+      badge: 'New',
       url: codespectersTv(tmdb, s, e, resumeAt),
     },
-    // 5. Server 5 — VidSrc.me (Backup)
+    // 5. Server 5 — VidSrc Embed (Backup)
     {
-      id: 'vidsrc_me',
+      id: 'vidsrc_embed_ru',
       label: 'Server 5',
       badge: 'Backup',
-      url: withVidsrcMeParams(`https://vidsrc.me/embed/tv?${vidsrcParams.toString()}`, resumeAt),
+      url: withResumeParam(
+        `https://vidsrc-embed.ru/embed/tv?${vidsrcParams.toString()}`,
+        resumeAt
+      ),
     },
-    // 6. Server 6 — 2Embed (Universal)
+    // 6. Server 6 — VidSrc SBS (No Ads)
     {
-      id: 'twoembed',
+      id: 'vidsrc_sbs',
       label: 'Server 6',
-      badge: 'Universal',
-      url: `https://www.2embed.cc/embedtv/${tmdb}&s=${s}&e=${e}`,
+      badge: 'No Ads',
+      url: withVidsrcSbsParams(`https://vidsrc.sbs/embed/tv/${tmdb}/${s}/${e}`, resumeAt),
     },
   ];
 }
