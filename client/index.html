@@ -14,7 +14,7 @@
     <title>NARMAX — Stream</title>
 
     <script>
-      /* Smart TV Browser Compatibility & Safety Shims */
+      /* Smart TV Browser Compatibility & Safety Shims (ES5-only for Tizen / webOS / Android TV) */
       (function() {
         // 1. globalThis polyfill for Smart TV browsers (Samsung Tizen, LG webOS, etc.)
         if (typeof globalThis === 'undefined') {
@@ -25,7 +25,106 @@
           } catch (e) {}
         }
 
-        // 2. Safe localStorage & sessionStorage fallback (prevents TV SecurityError crash)
+        // 2. Promise & ES2017-ES2022 method polyfills needed before Vite module preload runs (Chrome 56-79)
+        if (typeof Promise !== 'undefined') {
+          if (typeof Promise.allSettled !== 'function') {
+            Promise.allSettled = function(promises) {
+              var arr = [];
+              if (promises && typeof promises[Symbol.iterator] === 'function') {
+                arr = Array.prototype.slice.call(promises);
+              }
+              return Promise.all(arr.map(function(p) {
+                return Promise.resolve(p).then(
+                  function(value) { return { status: 'fulfilled', value: value }; },
+                  function(reason) { return { status: 'rejected', reason: reason }; }
+                );
+              }));
+            };
+          }
+          if (typeof Promise.prototype.finally !== 'function') {
+            Promise.prototype.finally = function(cb) {
+              var P = this.constructor || Promise;
+              return this.then(
+                function(value) { return P.resolve(cb()).then(function() { return value; }); },
+                function(reason) { return P.resolve(cb()).then(function() { throw reason; }); }
+              );
+            };
+          }
+        }
+        if (typeof Object.values !== 'function') {
+          Object.values = function(obj) {
+            return Object.keys(obj).map(function(k) { return obj[k]; });
+          };
+        }
+        if (typeof Object.entries !== 'function') {
+          Object.entries = function(obj) {
+            return Object.keys(obj).map(function(k) { return [k, obj[k]]; });
+          };
+        }
+        if (typeof Object.fromEntries !== 'function') {
+          Object.fromEntries = function(iter) {
+            var out = {};
+            if (!iter) return out;
+            for (var i = 0; i < iter.length; i += 1) {
+              if (iter[i]) out[iter[i][0]] = iter[i][1];
+            }
+            return out;
+          };
+        }
+        if (!Array.prototype.flat) {
+          Array.prototype.flat = function(depth) {
+            var d = depth === undefined ? 1 : Number(depth);
+            var out = [];
+            (function flatten(arr, curDepth) {
+              for (var i = 0; i < arr.length; i += 1) {
+                if (Array.isArray(arr[i]) && curDepth > 0) flatten(arr[i], curDepth - 1);
+                else out.push(arr[i]);
+              }
+            })(this, d);
+            return out;
+          };
+        }
+        if (!Array.prototype.flatMap) {
+          Array.prototype.flatMap = function(fn, thisArg) {
+            return this.map(fn, thisArg).flat(1);
+          };
+        }
+        if (!String.prototype.replaceAll) {
+          String.prototype.replaceAll = function(search, replacement) {
+            if (search instanceof RegExp) return this.replace(search, replacement);
+            return this.split(search).join(replacement);
+          };
+        }
+        if (typeof window !== 'undefined' && typeof window.ResizeObserver === 'undefined') {
+          window.ResizeObserver = function() {
+            this.observe = function() {};
+            this.unobserve = function() {};
+            this.disconnect = function() {};
+          };
+        }
+        if (typeof window !== 'undefined' && typeof window.AbortController === 'undefined') {
+          window.AbortController = function() {
+            this.signal = { aborted: false, addEventListener: function() {}, removeEventListener: function() {} };
+            this.abort = function() { this.signal.aborted = true; };
+          };
+        }
+        if (typeof Element !== 'undefined') {
+          if (!Element.prototype.matches) {
+            Element.prototype.matches = Element.prototype.msMatchesSelector || Element.prototype.webkitMatchesSelector;
+          }
+          if (!Element.prototype.closest) {
+            Element.prototype.closest = function(s) {
+              var el = this;
+              do {
+                if (el && el.matches && el.matches(s)) return el;
+                el = el.parentElement || el.parentNode;
+              } while (el !== null && el.nodeType === 1);
+              return null;
+            };
+          }
+        }
+
+        // 3. Safe localStorage & sessionStorage fallback (prevents TV SecurityError crash)
         function makeSafeStorage() {
           var store = {};
           return {
@@ -60,7 +159,7 @@
           }
         }
 
-        // 3. Unregister any old service workers that could cause black screens on TV browsers
+        // 4. Unregister any old service workers that could cause black screens on TV browsers
         if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
           try {
             navigator.serviceWorker.getRegistrations().then(function(regs) {
@@ -70,28 +169,81 @@
             }).catch(function() {});
           } catch (e) {}
         }
+
+        // 5. Capture early boot errors before React mounts & show diagnostic + fallback retry
+        window.__narmaxBooted = false;
+        function isBootStillVisible() {
+          return !window.__narmaxBooted || Boolean(document.getElementById('tv-boot-loader'));
+        }
+        function showBootError(msg) {
+          if (!isBootStillVisible()) return;
+          var status = document.getElementById('tv-boot-status');
+          var retry = document.getElementById('tv-boot-retry');
+          if (status) status.textContent = 'Startup issue: ' + String(msg || 'Unknown error');
+          if (retry) { retry.style.display = 'inline-block'; try { retry.focus(); } catch (e) {} }
+        }
+        window.addEventListener('error', function(ev) {
+          if (isBootStillVisible() && ev && ev.message) {
+            showBootError(ev.message);
+          }
+        });
+        window.addEventListener('unhandledrejection', function(ev) {
+          if (isBootStillVisible() && ev && ev.reason) {
+            showBootError(ev.reason.message || ev.reason);
+          }
+        });
+
+        // 6. Safety: if modern ES module scripts hang/fail on quirks-mode Smart TVs without setting __narmaxBooted, force legacy bundle
+        setTimeout(function() {
+          if (!isBootStillVisible()) return;
+          try {
+            var poly = document.getElementById('vite-legacy-polyfill');
+            var entry = document.getElementById('vite-legacy-entry');
+            if (poly && poly.src && entry && entry.getAttribute('data-src') && !window.__narmaxLegacyTried) {
+              window.__narmaxLegacyTried = true;
+              var s = document.createElement('script');
+              s.src = poly.src;
+              s.onload = function() {
+                try {
+                  if (typeof System !== 'undefined' && System.import) {
+                    System.import(entry.getAttribute('data-src')).catch(function(err) {
+                      showBootError(err && err.message ? err.message : err);
+                    });
+                  }
+                } catch (e) {
+                  showBootError(e && e.message ? e.message : e);
+                }
+              };
+              s.onerror = function() { showBootError('Could not load app script'); };
+              document.body.appendChild(s);
+            }
+          } catch (e) {}
+        }, 4500);
       })();
     </script>
   </head>
   <body class="bg-black text-white antialiased">
     <div id="root">
-      <!-- Fast Pre-boot Loader (Guarantees TV screen is NEVER blank/black during initialization) -->
-      <div id="tv-boot-loader" style="position:fixed;inset:0;background:#06080e;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffffff;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;z-index:999999;">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+      <!-- Fast Pre-boot Loader (Uses explicit top/right/bottom/left for pre-Chrome-87 Samsung Tizen TVs) -->
+      <div id="tv-boot-loader" style="position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;background:#06080e;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffffff;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;z-index:999999;padding:24px;text-align:center;box-sizing:border-box;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:24px;">
           <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#e50914,#b20710);display:flex;align-items:center;justify-content:center;box-shadow:0 0 35px rgba(229,9,20,0.5);">
             <span style="font-weight:900;font-size:26px;color:#ffffff;line-height:1;">N</span>
           </div>
           <span style="font-size:26px;font-weight:900;letter-spacing:2px;color:#ffffff;">NARMAX</span>
         </div>
         <div style="width:36px;height:36px;border:3px solid rgba(255,255,255,0.12);border-top-color:#e50914;border-radius:50%;animation:tv-spin 0.8s linear infinite;"></div>
-        <p id="tv-boot-status" style="margin-top:18px;font-size:13px;color:#94a3b8;letter-spacing:0.5px;">Loading...</p>
+        <p id="tv-boot-status" style="margin-top:18px;font-size:13px;color:#94a3b8;letter-spacing:0.5px;max-width:480px;word-break:break-word;">Loading...</p>
         <button id="tv-boot-retry" type="button" onclick="window.location.reload()" style="display:none;margin-top:16px;padding:10px 22px;border-radius:9999px;border:1px solid rgba(255,255,255,0.2);background:#e50914;color:#ffffff;font-weight:700;font-size:13px;cursor:pointer;">Reload Page</button>
         <style>@keyframes tv-spin{to{transform:rotate(360deg)}}</style>
         <script>
           setTimeout(function() {
+            if (window.__narmaxBooted) return;
             var status = document.getElementById('tv-boot-status');
             var retry = document.getElementById('tv-boot-retry');
-            if (status) status.textContent = 'Taking longer than expected...';
+            if (status && status.textContent === 'Loading...') {
+              status.textContent = 'Taking longer than expected...';
+            }
             if (retry) { retry.style.display = 'inline-block'; try { retry.focus(); } catch (e) {} }
           }, 12000);
         </script>
