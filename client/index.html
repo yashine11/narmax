@@ -184,7 +184,9 @@
         }
         window.addEventListener('error', function(ev) {
           if (isBootStillVisible() && ev && ev.message) {
-            showBootError(ev.message);
+            var file = ev.filename ? String(ev.filename).split('/').pop().split('?')[0] : '';
+            var loc = file ? file + (ev.lineno ? ':' + ev.lineno : '') + ' — ' : '';
+            showBootError(loc + ev.message);
           }
         });
         window.addEventListener('unhandledrejection', function(ev) {
