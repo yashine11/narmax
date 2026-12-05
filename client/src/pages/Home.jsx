@@ -10,17 +10,19 @@ import SkeletonHome from '../components/SkeletonHome.jsx';
 import ScrollArrows from '../components/ScrollArrows.jsx';
 import { useHorizontalScroll } from '../hooks/useHorizontalScroll.js';
 import { readFastCache, writeFastCache } from '../lib/fastCache.js';
+import { useTvMode } from '../lib/tvMode.js';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
 import { Helmet } from 'react-helmet-async';
 
-function ContinueWatchingRow({ items }) {
+function ContinueWatchingRow({ items, tvMode = false }) {
   const { cardStyle } = usePreferences() || {};
   const isLandscape = cardStyle === 'backdrops';
-  const { railRef, canScrollLeft, canScrollRight, scroll, handleFocusCapture } = useHorizontalScroll([items, isLandscape]);
+  const visibleItems = tvMode ? (items || []).slice(0, 10) : items;
+  const { railRef, canScrollLeft, canScrollRight, scroll, handleFocusCapture } = useHorizontalScroll([visibleItems, isLandscape]);
 
-  if (!items?.length) return null;
+  if (!visibleItems?.length) return null;
 
   return (
     <section className="mb-10 sm:mb-14">
@@ -40,27 +42,43 @@ function ContinueWatchingRow({ items }) {
         ref={railRef}
         onFocusCapture={handleFocusCapture}
         className="premium-row-scroll no-scrollbar mx-auto flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] gap-3 sm:gap-4 overflow-x-auto px-4 sm:px-10 md:px-16 tv:px-24"
-        style={{
-          paddingTop: isLandscape ? '6.5rem' : '5rem',
-          paddingBottom: isLandscape ? '7rem' : '5rem',
-          marginTop: isLandscape ? '-6.5rem' : '-5rem',
-          marginBottom: isLandscape ? '-7rem' : '-5rem',
-          overflowY: 'visible',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-        }}
+        style={
+          tvMode
+            ? {
+                paddingTop: '0.5rem',
+                paddingBottom: '0.75rem',
+                overflowY: 'visible',
+                scrollbarWidth: 'none',
+                msOverflowStyle: 'none',
+              }
+            : {
+                paddingTop: isLandscape ? '6.5rem' : '5rem',
+                paddingBottom: isLandscape ? '7rem' : '5rem',
+                marginTop: isLandscape ? '-6.5rem' : '-5rem',
+                marginBottom: isLandscape ? '-7rem' : '-5rem',
+                overflowY: 'visible',
+                scrollbarWidth: 'none',
+                msOverflowStyle: 'none',
+              }
+        }
       >
-        {items.map((item) => {
+        {visibleItems.map((item) => {
           const mediaType = item.media_type === 'tv' ? 'tv' : 'movie';
           const progressPercent = Math.max(0, Math.min(100, Math.round(Number(item.progress_percent || 0))));
           const remainingPercent = Math.max(0, 100 - progressPercent);
           return (
             <div
               key={`${mediaType}:${item.id}`}
-              className={`relative z-[1] shrink-0 snap-start transition-all hover:z-[99] focus-within:z-[99] ${
+              className={`relative z-[1] shrink-0 snap-start ${
+                tvMode ? '' : 'transition-all hover:z-[99] focus-within:z-[99]'
+              } ${
                 isLandscape
-                  ? 'w-[250px] sm:w-[340px] md:w-[380px] lg:w-[420px] 3xl:w-[480px] tv:w-[540px]'
-                  : 'w-[140px] sm:w-[176px] md:w-[192px] 3xl:w-[230px] tv:w-[260px]'
+                  ? tvMode
+                    ? 'w-[250px] sm:w-[290px]'
+                    : 'w-[250px] sm:w-[340px] md:w-[380px] lg:w-[420px] 3xl:w-[480px] tv:w-[540px]'
+                  : tvMode
+                    ? 'w-[155px] sm:w-[178px] md:w-[195px]'
+                    : 'w-[140px] sm:w-[176px] md:w-[192px] 3xl:w-[230px] tv:w-[260px]'
               }`}
             >
               <MovieGridCard
@@ -68,6 +86,7 @@ function ContinueWatchingRow({ items }) {
                 kind={mediaType}
                 progress={item.progress_percent}
                 completed={item.completed}
+                enablePreview={!tvMode}
               />
               <div className="mt-2 flex items-center justify-between px-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
                 <span>{mediaType === 'tv' ? 'Series' : 'Movie'}</span>
@@ -83,6 +102,7 @@ function ContinueWatchingRow({ items }) {
 
 export default function Home() {
   const { user } = useAuth();
+  const tvMode = useTvMode();
   const [data, setData] = useState(() => readFastCache('narmax:cache:home'));
   const [err, setErr] = useState(null);
   const [retrying, setRetrying] = useState(false);
@@ -203,10 +223,10 @@ export default function Home() {
         <meta name="description" content="Stream popular movies, trending TV series, and anime with an immersive cinematic streaming experience on NARMAX." />
       </Helmet>
       <HeroCarousel />
-      <div className="relative z-10 space-y-4 pt-8 pb-20 sm:pt-12">
-        <NewYear2027Banner movies={[...(data.trending || []), ...(data.popular || [])]} />
+      <div className={`relative z-10 space-y-4 ${tvMode ? 'pt-4 pb-14' : 'pt-8 pb-20 sm:pt-12'}`}>
+        {!tvMode && <NewYear2027Banner movies={[...(data.trending || []), ...(data.popular || [])]} />}
 
-        {hasContinueWatching && <ContinueWatchingRow items={continueWatching} />}
+        {hasContinueWatching && <ContinueWatchingRow items={continueWatching} tvMode={tvMode} />}
 
         {/* Browse by Provider Row */}
         <BrowseByProvider />
@@ -291,7 +311,7 @@ export default function Home() {
         <Row title="Trending Now" movies={data.trending} large />
         <Row title="Editor's Radar" movies={data.popular} />
         <Row title="Top Rated" movies={data.topRated} />
-        {data.categories?.map((cat) => (
+        {(tvMode ? (data.categories || []).slice(0, 4) : (data.categories || [])).map((cat) => (
           <div key={cat.genre.id}>
             <Row title={cat.genre.name} movies={cat.results} />
           </div>

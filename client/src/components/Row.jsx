@@ -3,18 +3,21 @@ import ScrollArrows from './ScrollArrows.jsx';
 import { useHorizontalScroll } from '../hooks/useHorizontalScroll.js';
 import { useProgress } from '../context/ProgressContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
+import { useTvMode } from '../lib/tvMode.js';
 
 export default function Row({ title, movies, kind = 'movie' }) {
   const { getProgress } = useProgress();
   const { cardStyle } = usePreferences() || {};
+  const tvMode = useTvMode();
   const isLandscape = cardStyle === 'backdrops';
-  const { railRef, canScrollLeft, canScrollRight, scroll, handleFocusCapture } = useHorizontalScroll([movies, isLandscape]);
+  const visibleMovies = tvMode ? (movies || []).slice(0, 12) : movies;
+  const { railRef, canScrollLeft, canScrollRight, scroll, handleFocusCapture } = useHorizontalScroll([visibleMovies, isLandscape]);
 
-  if (!movies?.length) return null;
+  if (!visibleMovies?.length) return null;
 
   return (
-    <section className="mb-8 sm:mb-12">
-      <div className="mx-auto mb-4 flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-center justify-between gap-4 px-4 sm:px-10 md:px-16 tv:px-24">
+    <section className={tvMode ? 'mb-6' : 'mb-8 sm:mb-12'}>
+      <div className="mx-auto mb-3 sm:mb-4 flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-center justify-between gap-4 px-4 sm:px-10 md:px-16 tv:px-24">
         <h2 className="text-lg font-bold tracking-tight text-white sm:text-xl 3xl:text-2xl">{title}</h2>
         <ScrollArrows
           size="sm"
@@ -28,15 +31,23 @@ export default function Row({ title, movies, kind = 'movie' }) {
         ref={railRef}
         onFocusCapture={handleFocusCapture}
         className="premium-row-scroll row-scroll mx-auto flex max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] gap-3 sm:gap-4 overflow-x-auto px-4 sm:px-10 md:px-16 tv:px-24"
-        style={{
-          paddingTop: isLandscape ? '6.5rem' : '5rem',
-          paddingBottom: isLandscape ? '7rem' : '5rem',
-          marginTop: isLandscape ? '-6.5rem' : '-5rem',
-          marginBottom: isLandscape ? '-7rem' : '-5rem',
-          overflowY: 'visible',
-        }}
+        style={
+          tvMode
+            ? {
+                paddingTop: '0.5rem',
+                paddingBottom: '0.75rem',
+                overflowY: 'visible',
+              }
+            : {
+                paddingTop: isLandscape ? '6.5rem' : '5rem',
+                paddingBottom: isLandscape ? '7rem' : '5rem',
+                marginTop: isLandscape ? '-6.5rem' : '-5rem',
+                marginBottom: isLandscape ? '-7rem' : '-5rem',
+                overflowY: 'visible',
+              }
+        }
       >
-        {movies.map((movie, index) => {
+        {visibleMovies.map((movie, index) => {
           const mediaType =
             movie?.media_type === 'tv'
               ? 'tv'
@@ -59,10 +70,16 @@ export default function Row({ title, movies, kind = 'movie' }) {
           return (
             <div
               key={`${movie.id}-${title}`}
-              className={`group/item relative z-[1] shrink-0 snap-start transition-all hover:z-[99] focus-within:z-[99] ${
+              className={`group/item relative z-[1] shrink-0 snap-start ${
+                tvMode ? '' : 'transition-all hover:z-[99] focus-within:z-[99]'
+              } ${
                 isLandscape
-                  ? 'w-[250px] sm:w-[340px] md:w-[380px] lg:w-[420px] 3xl:w-[480px] tv:w-[540px]'
-                  : 'w-[140px] sm:w-[176px] md:w-[192px] 3xl:w-[230px] tv:w-[260px]'
+                  ? tvMode
+                    ? 'w-[250px] sm:w-[290px]'
+                    : 'w-[250px] sm:w-[340px] md:w-[380px] lg:w-[420px] 3xl:w-[480px] tv:w-[540px]'
+                  : tvMode
+                    ? 'w-[155px] sm:w-[178px] md:w-[195px]'
+                    : 'w-[140px] sm:w-[176px] md:w-[192px] 3xl:w-[230px] tv:w-[260px]'
               }`}
             >
               <MovieGridCard
@@ -70,7 +87,7 @@ export default function Row({ title, movies, kind = 'movie' }) {
                 kind={mediaType}
                 progress={progress?.progress_percent}
                 completed={progress?.completed}
-                enablePreview
+                enablePreview={!tvMode}
               />
             </div>
           );

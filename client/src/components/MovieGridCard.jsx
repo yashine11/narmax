@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
-import { isTvBrowser } from '../lib/tvMode.js';
+import { isTvBrowser, useTvMode } from '../lib/tvMode.js';
 import toast from 'react-hot-toast';
 
 const previewCache = new Map();
@@ -94,6 +94,7 @@ export default function MovieGridCard({
 }) {
   const { user } = useAuth();
   const { cardStyle } = usePreferences() || {};
+  const tvMode = useTvMode();
   const [imgFailed, setImgFailed] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(false);
@@ -290,16 +291,18 @@ export default function MovieGridCard({
   return (
     <div
       ref={cardRef}
-      onMouseEnter={onEnter}
-      onMouseLeave={onLeave}
-      className={`group relative z-10 transition-all duration-300 hover:z-[100] ${
+      onMouseEnter={tvMode ? undefined : onEnter}
+      onMouseLeave={tvMode ? undefined : onLeave}
+      className={`group relative z-10 ${tvMode ? '' : 'transition-all duration-300 hover:z-[100]'} ${
         isLandscape ? 'aspect-video' : 'aspect-[2/3]'
       }`}
     >
       {/* Base Card (Static) */}
       <Link
         to={href}
-        className={`snowy-card block h-full w-full overflow-hidden rounded-xl bg-zinc-900 ring-1 ring-sky-100/25 transition-all duration-300 ${
+        className={`snowy-card block h-full w-full overflow-hidden rounded-xl bg-zinc-900 ring-1 ${
+          tvMode ? 'ring-white/15' : 'ring-sky-100/25 transition-all duration-300'
+        } ${
           completed ? 'opacity-70' : ''
         }`}
       >
@@ -308,7 +311,7 @@ export default function MovieGridCard({
             src={isLandscape ? hoverImage : baseImage}
             alt={movie.title || movie.name || ''}
             onError={() => setImgFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-300 group-focus-within:scale-[1.03]"
+            className={`h-full w-full object-cover ${tvMode ? '' : 'transition-transform duration-300 group-focus-within:scale-[1.03]'}`}
             loading="lazy"
             decoding="async"
           />
@@ -342,9 +345,10 @@ export default function MovieGridCard({
         )}
       </Link>
 
-      {/* Expanded Hover Card */}
-      <div
-        aria-hidden={!hovered}
+      {/* Expanded Hover Card (never mounted on Smart TVs to save GPU layers & memory) */}
+      {!tvMode && enablePreview && (
+        <div
+          aria-hidden={!hovered}
         className={`pointer-events-none absolute top-1/2 z-[999] -translate-y-1/2 overflow-visible rounded-2xl bg-[#0a0a0a] shadow-[0_30px_100px_rgba(0,0,0,0.9)] ring-1 ring-white/20 transition-all duration-300 ease-out ${
           isLandscape ? 'w-[106%] sm:w-[114%]' : 'w-[140%] sm:w-[175%]'
         } ${
@@ -438,7 +442,8 @@ export default function MovieGridCard({
             {movie.overview}
           </p>
         </div>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

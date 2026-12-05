@@ -16,10 +16,13 @@
     <script>
       /* Smart TV Browser Compatibility & Safety Shims (ES5-only for Tizen / webOS / Android TV) */
       (function() {
-        // 0. Tag Smart TV browsers immediately before first paint so TV styles & performance rules apply right away
+        // 0. Tag Smart TV browsers immediately before first paint (or manual TV Mode saved preference)
         if (typeof navigator !== 'undefined' && typeof document !== 'undefined') {
           var ua = navigator.userAgent || '';
-          if (/Tizen|SMART-TV|SmartTV|Web0S|webOS|NetCast|Android.*TV|GoogleTV|BRAVIA|SHIELD|MIBOX|AFT[A-Z]|TV Bro|Odin|Hisense|VIDAA|Vizio|CrKey|Xbox|PlayStation|HbbTV/i.test(ua)) {
+          var tvPref = '';
+          try { tvPref = window.localStorage ? (window.localStorage.getItem('narmax:tv_mode') || '') : ''; } catch (e) {}
+          var detectedTv = /Tizen|SMART-TV|SmartTV|Web0S|webOS|NetCast|Android.*TV|GoogleTV|BRAVIA|SHIELD|MIBOX|AFT[A-Z]|TV Bro|Odin|Hisense|VIDAA|Vizio|CrKey|Xbox|PlayStation|HbbTV/i.test(ua);
+          if (tvPref === 'on' || (tvPref !== 'off' && detectedTv)) {
             if (document.documentElement && (' ' + document.documentElement.className + ' ').indexOf(' is-tv ') === -1) {
               document.documentElement.className += ' is-tv';
             }

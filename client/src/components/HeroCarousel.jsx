@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import api from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { readFastCache, writeFastCache } from '../lib/fastCache.js';
+import { useTvMode } from '../lib/tvMode.js';
 
 const FALLBACK_BACKDROP = 'https://image.tmdb.org/t/p/w1280/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg';
 
@@ -35,6 +36,7 @@ function slidesFromMovies(movies) {
 
 export default function HeroCarousel() {
   const { user } = useAuth();
+  const tvMode = useTvMode();
   const initialCachedSlides = readFastCache('narmax:cache:hero');
   const [slides, setSlides] = useState(() => initialCachedSlides || []);
   const [loading, setLoading] = useState(() => !initialCachedSlides?.length);
@@ -219,8 +221,8 @@ export default function HeroCarousel() {
       }}
       aria-label="Featured titles"
     >
-      {/* Background Backdrop (always render image underneath so TVs never see a black frame) */}
-      <div className={`absolute inset-0 transition-opacity duration-700 ${transitioning ? 'opacity-50' : 'opacity-100'}`}>
+      {/* Background Backdrop (Pictures-only in TV Mode: never mount heavy hero trailer iframe on Smart TVs) */}
+      <div className={`absolute inset-0 ${tvMode ? '' : 'transition-opacity duration-700'} ${!tvMode && transitioning ? 'opacity-50' : 'opacity-100'}`}>
         <img
           src={slide.backdrop_path || FALLBACK_BACKDROP}
           alt={slide.title || ''}
@@ -233,7 +235,7 @@ export default function HeroCarousel() {
           }}
           className="absolute inset-0 h-full w-full object-cover object-top"
         />
-        {slide.trailer_embed_bg && (
+        {!tvMode && slide.trailer_embed_bg && (
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <iframe
               title="hero-video"
@@ -260,7 +262,9 @@ export default function HeroCarousel() {
             type="button"
             onClick={() => go(-1)}
             aria-label="Previous featured title"
-            className="absolute left-3 top-1/2 z-20 hidden -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/80 backdrop-blur-md transition duration-200 hover:border-narmax-cyan hover:bg-black/80 hover:text-white focus:opacity-100 sm:flex sm:h-10 sm:w-10 sm:opacity-0 sm:group-hover/hero:opacity-100 tv:h-14 tv:w-14"
+            className={`absolute left-3 top-1/2 z-20 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/80 backdrop-blur-md transition duration-200 hover:border-narmax-cyan hover:bg-black/80 hover:text-white focus:opacity-100 sm:flex sm:h-10 sm:w-10 tv:h-14 tv:w-14 ${
+              tvMode ? 'flex h-10 w-10 opacity-90' : 'hidden sm:opacity-0 sm:group-hover/hero:opacity-100'
+            }`}
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
@@ -270,7 +274,9 @@ export default function HeroCarousel() {
             type="button"
             onClick={() => go(1)}
             aria-label="Next featured title"
-            className="absolute right-3 top-1/2 z-20 hidden -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/80 backdrop-blur-md transition duration-200 hover:border-narmax-cyan hover:bg-black/80 hover:text-white focus:opacity-100 sm:flex sm:h-10 sm:w-10 sm:opacity-0 sm:group-hover/hero:opacity-100 tv:h-14 tv:w-14"
+            className={`absolute right-3 top-1/2 z-20 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/80 backdrop-blur-md transition duration-200 hover:border-narmax-cyan hover:bg-black/80 hover:text-white focus:opacity-100 sm:flex sm:h-10 sm:w-10 tv:h-14 tv:w-14 ${
+              tvMode ? 'flex h-10 w-10 opacity-90' : 'hidden sm:opacity-0 sm:group-hover/hero:opacity-100'
+            }`}
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />

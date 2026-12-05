@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { readFastCache } from '../lib/fastCache.js';
+import { setTvModePreference, useTvMode } from '../lib/tvMode.js';
 import Logo from './Logo.jsx';
 import AdminAvatar from './AdminAvatar.jsx';
 
@@ -54,8 +55,22 @@ function getCachedPosters() {
   return urls.length >= 6 ? urls : [...urls, ...FALLBACK_MOSAIC_POSTERS];
 }
 
-function PosterMosaicBackdrop({ dimmed = false }) {
-  const posters = useMemo(() => getCachedPosters(), []);
+function PosterMosaicBackdrop({ dimmed = false, lightweight = false }) {
+  const posters = useMemo(() => (lightweight ? [] : getCachedPosters()), [lightweight]);
+
+  if (lightweight) {
+    return (
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: dimmed
+            ? 'linear-gradient(125deg, #1a0720 0%, #070b18 52%, #051d26 100%)'
+            : 'linear-gradient(125deg, #27092f 0%, #080d1e 52%, #062a34 100%)',
+        }}
+        aria-hidden="true"
+      />
+    );
+  }
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#060812]" aria-hidden="true">
@@ -137,6 +152,7 @@ export default function IntroProfileGate() {
   const { user, loading: authLoading } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const tvMode = useTvMode();
 
   const isBypassedRoute = BYPASS_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
@@ -183,14 +199,14 @@ export default function IntroProfileGate() {
     }
   }, [pathname, isBypassedRoute, stage]);
 
-  // Snappy MBC/Shahid splash duration (~2.0s)
+  // Snappy splash duration (~2.0s desktop, ~350ms on Smart TVs for instant load)
   useEffect(() => {
     if (stage !== 'loading') return undefined;
     const timer = window.setTimeout(() => {
       setMinDelayDone(true);
-    }, 2000);
+    }, tvMode ? 350 : 2000);
     return () => window.clearTimeout(timer);
-  }, [stage]);
+  }, [stage, tvMode]);
 
   // Transition smoothly into profiles once timer and auth finish
   useEffect(() => {
@@ -243,7 +259,7 @@ export default function IntroProfileGate() {
         role="status"
         aria-label="Loading NARMAX"
       >
-        <PosterMosaicBackdrop />
+        <PosterMosaicBackdrop lightweight={tvMode} />
 
         {/* Clean NARMAX-only animated logo lockup over the mosaic backdrop */}
         <div className="relative z-10 flex flex-col items-center animate-mbc-lockup">
@@ -280,7 +296,7 @@ export default function IntroProfileGate() {
   if (authLoading) {
     return (
       <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#060812]">
-        <PosterMosaicBackdrop dimmed />
+        <PosterMosaicBackdrop dimmed lightweight={tvMode} />
         <Logo className="relative z-10 h-12 w-12 animate-pulse rounded-xl" />
       </div>
     );
@@ -296,9 +312,9 @@ export default function IntroProfileGate() {
         exitingGate ? 'opacity-0 scale-[1.02]' : 'opacity-100 scale-100'
       }`}
     >
-      <PosterMosaicBackdrop dimmed />
+      <PosterMosaicBackdrop dimmed lightweight={tvMode} />
 
-      <div className="relative z-10 flex w-full max-w-md flex-col items-center text-center animate-rise-fade">
+      <div className="relative z-10 flex w-full max-w-lg flex-col items-center text-center animate-rise-fade">
         <div className="mb-5 flex items-center gap-2">
           <Logo className="h-7 w-7 rounded-lg" />
           <span className="text-lg font-black tracking-wide text-white">NARMAX</span>
@@ -308,7 +324,7 @@ export default function IntroProfileGate() {
           Who&apos;s watching?
         </h1>
 
-        <div className="mt-7 flex items-start justify-center gap-6 sm:gap-9">
+        <div className="mt-7 flex flex-wrap items-start justify-center gap-5 sm:gap-8">
           {user ? (
             <>
               {/* Account Owner Profile */}
@@ -394,6 +410,33 @@ export default function IntroProfileGate() {
               </button>
             </>
           )}
+
+          {/* TV Mode Tile (Fast, Picture-Only Hero + Clean Cards for Samsung / Android TVs) */}
+          <button
+            type="button"
+            onClick={() => {
+              setTvModePreference(true);
+              completeEntry();
+            }}
+            className="group flex flex-col items-center gap-2.5 rounded-2xl p-1.5 focus:outline-none"
+          >
+            <div className={`flex h-20 w-20 sm:h-24 sm:w-24 flex-col items-center justify-center overflow-hidden rounded-2xl border shadow-lg transition-all duration-200 group-hover:scale-105 ${
+              tvMode
+                ? 'border-narmax-cyan bg-gradient-to-br from-cyan-900 to-zinc-950 ring-2 ring-narmax-cyan/50'
+                : 'border-white/25 bg-gradient-to-br from-cyan-950 to-zinc-950 group-hover:border-narmax-cyan group-focus-visible:border-narmax-cyan'
+            }`}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="h-8 w-8 sm:h-9 sm:w-9 text-narmax-cyan" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="14" rx="2" />
+                <path strokeLinecap="round" d="M8 21h8M12 18v3" />
+              </svg>
+              <span className="mt-1 text-[9px] font-black uppercase tracking-[0.18em] text-narmax-cyan">
+                FAST UI
+              </span>
+            </div>
+            <span className="text-xs sm:text-sm font-semibold text-zinc-300 transition group-hover:text-white">
+              TV Mode
+            </span>
+          </button>
         </div>
       </div>
     </div>

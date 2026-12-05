@@ -5,6 +5,7 @@ import api from '../api/client.js';
 import AdminAvatar from './AdminAvatar.jsx';
 import Logo, { SnowyBrandText } from './Logo.jsx';
 import { useSmartBack } from '../hooks/useSmartBack.js';
+import { setTvModePreference, useTvMode } from '../lib/tvMode.js';
 
 
 const NAV_LINKS = [
@@ -67,6 +68,7 @@ export default function Navbar() {
   const { user, logout } = useAuth();
   const location = useLocation();
   const handleBack = useSmartBack();
+  const tvMode = useTvMode();
   const [scrolled, setScrolled] = useState(false);
   const [q, setQ] = useState('');
   const [suggest, setSuggest] = useState([]);
@@ -318,7 +320,7 @@ export default function Navbar() {
           <div className="hidden items-center gap-2 lg:gap-3 md:flex">
             {/* Cinejoy Floating Capsule */}
             <div className="cine-capsule-bar">
-              {NAV_LINKS.map((item) => (
+              {(tvMode ? NAV_LINKS.filter((item) => item.to !== '/manga' && item.to !== '/liked-actors') : NAV_LINKS).map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -461,6 +463,17 @@ export default function Navbar() {
               </div>
             </div>
 
+
+            {tvMode && (
+              <button
+                type="button"
+                onClick={() => setTvModePreference(false)}
+                className="rounded-full border border-narmax-cyan/40 bg-narmax-cyan/15 px-3 py-1.5 text-xs font-bold text-narmax-cyan transition hover:bg-narmax-cyan/25"
+                title="Switch back to Standard Mode"
+              >
+                Exit TV
+              </button>
+            )}
 
             {/* Profile Avatar / Sign In (outside capsule) */}
             {user ? (
