@@ -26,15 +26,49 @@ const narmaxTvCssCompat = () => ({
   postcssPlugin: 'narmax-tv-css-compat',
   Once(root) {
     root.walkDecls((decl) => {
-      // 1. Convert CSS Color Level 4 `rgb(r g b / a)` to universal `rgba(r, g, b, a)` for older Samsung Tizen / Android TV WebViews
-      if (decl.value && decl.value.includes('rgb(')) {
-        decl.value = decl.value.replace(
-          /rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*\/\s*([0-9.]+%?)\s*\)/g,
-          (_, r, g, b, a) => {
-            const alpha = a.endsWith('%') ? Number(a.slice(0, -1)) / 100 : a;
-            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      // 1. Convert CSS Color Level 4 `rgb(r g b / a)` and `rgb(r g b / var(--tw-*-opacity, 1))`
+      // so Samsung Tizen / older Smart TV WebViews (< Chrome 65) never fall back to black text / transparent backgrounds
+      if (decl.value && decl.value.includes('rgb(') && decl.value.includes('/')) {
+        const converted = decl.value.replace(
+          /rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*\/\s*([^)]+?)\s*\)/g,
+          (_, r, g, b, alphaExpr) => {
+            const rawAlpha = alphaExpr.trim();
+            if (/^[0-9.]+%?$/.test(rawAlpha)) {
+              const alpha = rawAlpha.endsWith('%') ? Number(rawAlpha.slice(0, -1)) / 100 : rawAlpha;
+              return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            }
+            return `rgb(${r}, ${g}, ${b})`;
           }
         );
+        if (converted !== decl.value) {
+          // If alpha used a CSS variable (e.g. var(--tw-text-opacity, 1)), emit universal rgb() before it
+          if (decl.value.includes('var(') && !decl.prop.startsWith('--')) {
+            decl.cloneBefore({ prop: decl.prop, value: converted });
+          } else {
+            decl.value = converted;
+          }
+        }
+      }
+
+      if (decl.value && decl.value.includes('hsl(') && decl.value.includes('/')) {
+        const convertedHsl = decl.value.replace(
+          /hsl\(\s*([0-9.]+(?:deg)?)\s+([0-9.]+%?)\s+([0-9.]+%?)\s*\/\s*([^)]+?)\s*\)/g,
+          (_, h, s, l, alphaExpr) => {
+            const rawAlpha = alphaExpr.trim();
+            if (/^[0-9.]+%?$/.test(rawAlpha)) {
+              const alpha = rawAlpha.endsWith('%') ? Number(rawAlpha.slice(0, -1)) / 100 : rawAlpha;
+              return `hsla(${h.replace('deg', '')}, ${s}, ${l}, ${alpha})`;
+            }
+            return `hsl(${h.replace('deg', '')}, ${s}, ${l})`;
+          }
+        );
+        if (convertedHsl !== decl.value) {
+          if (decl.value.includes('var(') && !decl.prop.startsWith('--')) {
+            decl.cloneBefore({ prop: decl.prop, value: convertedHsl });
+          } else {
+            decl.value = convertedHsl;
+          }
+        }
       }
 
       // 2. Add top/right/bottom/left fallbacks before inset shorthands for Chromium < 87 Smart TVs

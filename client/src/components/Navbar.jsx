@@ -274,9 +274,14 @@ export default function Navbar() {
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
           scrolled
-            ? 'border-b border-white/10 bg-black/92 shadow-[0_14px_44px_rgba(0,0,0,0.75)] backdrop-blur-xl'
+            ? 'border-b border-white/10 bg-black/95 shadow-[0_14px_44px_rgba(0,0,0,0.75)] backdrop-blur-xl'
             : 'bg-gradient-to-b from-black/90 via-black/55 to-transparent'
         }`}
+        style={
+          scrolled
+            ? { backgroundColor: 'rgba(6, 8, 14, 0.96)' }
+            : { background: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.45) 65%, transparent)' }
+        }
       >
         <div className="mx-auto flex h-16 max-w-[1920px] 2xl:max-w-[2200px] 3xl:max-w-[2560px] 4xl:max-w-[3400px] items-center gap-3 px-4 sm:h-20 sm:gap-6 sm:px-8 tv:px-12">
           {/* Logo */}

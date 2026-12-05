@@ -210,8 +210,18 @@ export function SnowyBrandText({ className = 'text-xl sm:text-2xl tv:text-3xl' }
           opacity="0.85"
         />
       </svg>
-      <span className="text-white drop-shadow-[0_1px_6px_rgba(203,228,255,0.22)]">NAR</span>
-      <span className="text-[#e50914] drop-shadow-[0_1px_6px_rgba(229,9,20,0.25)]">MAX</span>
+      <span
+        className="text-white drop-shadow-[0_1px_6px_rgba(203,228,255,0.22)]"
+        style={{ color: '#ffffff' }}
+      >
+        NAR
+      </span>
+      <span
+        className="text-[#e50914] drop-shadow-[0_1px_6px_rgba(229,9,20,0.25)]"
+        style={{ color: '#e50914' }}
+      >
+        MAX
+      </span>
     </span>
   );
 }

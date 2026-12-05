@@ -248,7 +248,10 @@ export default function HeroCarousel() {
 
       {/* Cinejoy Cinematic Vignette Overlays */}
       <div className="cine-vignette-hero pointer-events-none absolute inset-0" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#09090b] via-[#09090b]/80 to-transparent" />
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-32"
+        style={{ background: 'linear-gradient(to top, #09090b 0%, rgba(9, 9, 11, 0.85) 55%, rgba(9, 9, 11, 0) 100%)' }}
+      />
 
       {/* Prev / Next Carousel Arrows */}
       {slides.length > 1 && (
@@ -285,7 +288,10 @@ export default function HeroCarousel() {
           </div>
 
           {/* Main Title */}
-          <h1 className="text-2xl xs:text-3xl font-black uppercase tracking-tight text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.9)] sm:text-5xl lg:text-6xl 3xl:text-7xl 4xl:text-8xl">
+          <h1
+            className="text-2xl xs:text-3xl font-black uppercase tracking-tight text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.9)] sm:text-5xl lg:text-6xl 3xl:text-7xl 4xl:text-8xl"
+            style={{ color: '#ffffff' }}
+          >
             {slide.title}
           </h1>
 
@@ -314,7 +320,7 @@ export default function HeroCarousel() {
           )}
 
           {/* Action Buttons: ▶ Play (Pill), + / ✓ (Circle), ⓘ (Circle) */}
-          <div className="mt-5 sm:mt-6 flex items-center gap-3">
+          <div className="tv-hero-actions mt-5 sm:mt-6 flex items-center gap-3">
             <Link
               to={watchPath}
               className="cine-play-pill text-sm sm:text-base 3xl:text-lg 3xl:px-8 3xl:py-3.5"

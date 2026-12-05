@@ -30,7 +30,9 @@ export default function Snowfall() {
   const canvasRef = useRef(null);
   const { pathname } = useLocation();
 
+  const tvMode = isTvBrowser();
   const hiddenOnRoute =
+    tvMode ||
     pathname.includes('/watch') ||
     pathname.startsWith('/manga/read');
 
