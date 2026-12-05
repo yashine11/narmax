@@ -299,7 +299,7 @@ export default function MovieGridCard({
     >
       {/* Base Card (Static) */}
       <Link
-        to={href}
+        to={tvMode ? watchHref : href}
         className={`snowy-card block h-full w-full overflow-hidden rounded-xl bg-zinc-900 ring-1 ${
           tvMode ? 'ring-white/15' : 'ring-sky-100/25 transition-all duration-300'
         } ${

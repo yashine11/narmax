@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import api from '../api/client.js';
 import MovieGridCard from '../components/MovieGridCard.jsx';
 import PersonalizedRow from '../components/PersonalizedRow.jsx';
+import TvMediaCard from '../components/tv/TvMediaCard.jsx';
 import CatalogFilters from '../components/CatalogFilters.jsx';
 import Pagination from '../components/Pagination.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -201,24 +202,45 @@ export default function MoviesBrowsePage() {
 
         <div className="mt-6">
           {loading ? (
-            <div className={tvMode && !isLandscape ? 'tv-browse-grid' : `grid gap-3 sm:gap-4 ${
+            <div className={tvMode ? 'tv-browse-grid' : `grid gap-3 sm:gap-4 ${
               isLandscape
                 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
                 : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-7 3xl:grid-cols-8 4xl:grid-cols-10'
             }`}>
               {Array.from({ length: 12 }).map((_, index) => (
-                <div key={index} className={`${isLandscape ? 'aspect-video' : 'aspect-[2/3]'} skeleton rounded-[1rem]`} />
+                tvMode ? (
+                  <div key={index}>
+                    <div
+                      className="w-full rounded-xl bg-white/10"
+                      style={{ height: 0, paddingBottom: '56.25%' }}
+                    />
+                  </div>
+                ) : (
+                  <div key={index} className={`${isLandscape ? 'aspect-video' : 'aspect-[2/3]'} skeleton rounded-[1rem]`} />
+                )
               ))}
             </div>
           ) : visibleResults.length > 0 ? (
             <>
-              <div className={tvMode && !isLandscape ? 'tv-browse-grid' : `grid gap-3 sm:gap-4 ${
+              <div className={tvMode ? 'tv-browse-grid' : `grid gap-3 sm:gap-4 ${
                 isLandscape
                   ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7'
                   : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 2xl:grid-cols-7 3xl:grid-cols-8 4xl:grid-cols-10'
               }`}>
                 {visibleResults.map((movie) => {
                   const progress = getProgress(movie.id, 'movie');
+                  if (tvMode) {
+                    return (
+                      <div key={movie.id}>
+                        <TvMediaCard
+                          item={movie}
+                          kind="movie"
+                          progress={progress?.progress_percent}
+                          completed={progress?.completed}
+                        />
+                      </div>
+                    );
+                  }
                   return (
                     <MovieGridCard
                       key={movie.id}

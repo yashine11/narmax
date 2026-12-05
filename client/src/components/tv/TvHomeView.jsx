@@ -127,7 +127,11 @@ function TvLandscapeRow({ title, eyebrow = null, items, defaultKind = 'movie', i
                 : defaultKind === 'tv'
                   ? 'tv'
                   : 'movie';
-          const detailPath = mediaType === 'tv' ? `/tv/${item.id}` : `/movie/${item.id}`;
+          // In TV Mode, clicking a movie or TV card goes directly to the player (skip details page)
+          const watchHref =
+            mediaType === 'tv'
+              ? `/watch/${item.id}?type=tv&season=1&episode=1`
+              : `/watch/${item.id}`;
           const imgSrc = item.backdrop_path || item.poster_path || FALLBACK_BACKDROP;
           const pct = Math.max(0, Math.min(100, Math.round(Number(item.progress_percent || 0))));
           const year = String(item.release_date || item.first_air_date || '').slice(0, 4);
@@ -135,7 +139,7 @@ function TvLandscapeRow({ title, eyebrow = null, items, defaultKind = 'movie', i
           return (
             <Link
               key={`${mediaType}:${item.id}:${title}`}
-              to={detailPath}
+              to={watchHref}
               className="tv-landscape-card relative shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-zinc-900"
             >
               <img
@@ -352,18 +356,10 @@ export default function TvHomeView({ data, continueWatching = [], publicParties 
                   type="button"
                   onClick={handleToggleMyList}
                   className="inline-flex items-center rounded-md border border-white/25 bg-white/15 px-4 py-2 text-sm font-bold text-white"
-                  style={{ backgroundColor: 'rgba(255,255,255,0.16)', color: '#ffffff', marginRight: '10px', marginBottom: '6px' }}
+                  style={{ backgroundColor: 'rgba(255,255,255,0.16)', color: '#ffffff', marginBottom: '6px' }}
                 >
                   {isInList ? '✓ My List' : '+ My List'}
                 </button>
-
-                <Link
-                  to={detailPath}
-                  className="inline-flex items-center rounded-md border border-white/25 bg-black/55 px-4 py-2 text-sm font-bold text-white"
-                  style={{ backgroundColor: 'rgba(0,0,0,0.55)', color: '#ffffff', marginBottom: '6px' }}
-                >
-                  More Info
-                </Link>
               </div>
 
               {slide.overview && (

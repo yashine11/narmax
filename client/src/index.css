@@ -769,63 +769,32 @@ html.is-tv {
   }
 }
 
-/* Compact 5-to-7 column browse grid for TV Mode + pre-Chrome-57 flexbox fallback (fixes huge cards) */
+/* Compact landscape grid for TV Mode using pure universal flexbox (fixes huge/broken cards on Tizen) */
 .tv-browse-grid {
   display: flex;
   flex-wrap: wrap;
-  margin-left: -6px;
-  margin-right: -6px;
+  margin-left: -8px;
+  margin-right: -8px;
 }
 .tv-browse-grid > * {
-  width: 20%;
-  padding: 6px;
+  width: 50%;
+  padding: 8px;
   box-sizing: border-box;
+  flex: 0 0 auto;
 }
-@media (max-width: 720px) {
+@media (min-width: 720px) {
   .tv-browse-grid > * {
-    width: 33.3333%;
+    width: 25%;
   }
 }
-@media (min-width: 1200px) {
+@media (min-width: 1100px) {
   .tv-browse-grid > * {
-    width: 16.6666%;
+    width: 20%;
   }
 }
 @media (min-width: 1600px) {
   .tv-browse-grid > * {
-    width: 14.2857%;
-  }
-}
-
-@supports (display: grid) {
-  .tv-browse-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-left: 0;
-    margin-right: 0;
-  }
-  .tv-browse-grid > * {
-    width: auto;
-    padding: 0;
-  }
-  @media (min-width: 640px) {
-    .tv-browse-grid {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 14px;
-    }
-  }
-  @media (min-width: 1180px) {
-    .tv-browse-grid {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 16px;
-    }
-  }
-  @media (min-width: 1600px) {
-    .tv-browse-grid {
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 18px;
-    }
+    width: 16.6666%;
   }
 }
 

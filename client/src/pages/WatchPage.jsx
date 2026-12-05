@@ -16,12 +16,53 @@ const ALLOWED_PLAYER_ORIGINS = new Set([
   'https://moviesapi.to',
   'https://vaplayer.ru',
   'https://vidsrc-embed.ru',
+  'https://vidsrc.me',
   'https://cinextream.cc',
   'https://cinextream.net',
   'https://vidsrc.sbs',
   'https://api.codespecters.com',
   'https://codespecters.com',
+  'https://autoembed.co',
+  'https://www.2embed.cc',
+  'https://2embed.cc',
 ]);
+
+function normalizeTvCompatibleSources(apiSources, { type, id, season, episode, resumeAt }) {
+  const s = Math.max(1, Number(season) || 1);
+  const e = Math.max(1, Number(episode) || 1);
+  const sec = Math.max(0, Math.floor(Number(resumeAt) || 0));
+
+  const autoembedUrl =
+    type === 'tv'
+      ? `https://autoembed.co/tv/tmdb/${id}-${s}-${e}${sec > 0 ? `?t=${sec}` : ''}`
+      : `https://autoembed.co/movie/tmdb/${id}${sec > 0 ? `?t=${sec}` : ''}`;
+
+  const twoembedUrl =
+    type === 'tv'
+      ? `https://www.2embed.cc/embedtv/${id}&s=${s}&e=${e}`
+      : `https://www.2embed.cc/embed/${id}`;
+
+  const vidsrcMeUrl =
+    type === 'tv'
+      ? `https://vidsrc.me/embed/tv?tmdb=${id}&season=${s}&episode=${e}&autoplay=1${sec > 0 ? `&resumeAt=${sec}` : ''}`
+      : `https://vidsrc.me/embed/movie?tmdb=${id}&autoplay=1${sec > 0 ? `&resumeAt=${sec}` : ''}`;
+
+  const list = Array.isArray(apiSources) ? apiSources.map((src) => ({ ...src })) : [];
+
+  // Replace legacy dead embed hosts cleanly even if backend hasn't redeployed yet
+  for (let i = 0; i < list.length; i += 1) {
+    if (list[i].id === 'cinextream') {
+      list[i] = { id: 'autoembed', label: 'Server 3', badge: 'TV Mirror', url: autoembedUrl };
+    } else if (list[i].id === 'vidsrc_embed_ru') {
+      list[i] = { id: 'vidsrc_me', label: 'Server 5', badge: 'Backup', url: vidsrcMeUrl };
+    } else if (list[i].id === 'vidsrc_sbs') {
+      list[i] = { id: 'twoembed', label: 'Server 6', badge: 'Universal', url: twoembedUrl };
+    } else if (list[i].id === 'codespecters') {
+      list[i].badge = 'TV Ready';
+    }
+  }
+  return list;
+}
 
 function clampPercent(value) {
   const number = Number(value);
@@ -239,7 +280,7 @@ export default function WatchPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const base = kids ? '/kids' : '';
-  const backTo = type === 'tv' ? `${base}/tv/${id}` : `${base}/movie/${id}`;
+  const backTo = tvMode ? (kids ? '/kids' : '/') : (type === 'tv' ? `${base}/tv/${id}` : `${base}/movie/${id}`);
   const activeSource = sources[activeIdx];
   const src = activeSource?.url || '';
 
@@ -425,20 +466,28 @@ export default function WatchPage() {
           },
         })
         .then((response) => {
-          const nextSources = response.data.sources || [];
+          const nextSources = normalizeTvCompatibleSources(response.data.sources || [], {
+            type,
+            id,
+            season,
+            episode,
+            resumeAt,
+          });
           sourcesRef.current = nextSources;
           setSources(nextSources);
           if (typeof keepActiveIdx === 'number' && keepActiveIdx >= 0 && keepActiveIdx < nextSources.length) {
             activeIdxRef.current = keepActiveIdx;
             setActiveIdx(keepActiveIdx);
           } else if (!keepActiveIdx) {
-            // In TV Mode (solo), prefer ad-free / TV-friendly server first (vidsrc.sbs -> moviesapi -> server 1)
+            // In TV Mode (solo), prefer Chrome-47+ safe HTML5 embeds (codespecters -> autoembed -> twoembed -> server 1)
             let initialIdx = 0;
             if (tvMode && !partyCode && nextSources.length > 0) {
-              const noAdsIdx = nextSources.findIndex((s) => s.id === 'vidsrc_sbs');
-              const moviesApiIdx = nextSources.findIndex((s) => s.id === 'moviesapi_main');
-              if (noAdsIdx >= 0) initialIdx = noAdsIdx;
-              else if (moviesApiIdx >= 0) initialIdx = moviesApiIdx;
+              const csIdx = nextSources.findIndex((s) => s.id === 'codespecters');
+              const autoIdx = nextSources.findIndex((s) => s.id === 'autoembed');
+              const twoIdx = nextSources.findIndex((s) => s.id === 'twoembed');
+              if (csIdx >= 0) initialIdx = csIdx;
+              else if (autoIdx >= 0) initialIdx = autoIdx;
+              else if (twoIdx >= 0) initialIdx = twoIdx;
             }
             activeIdxRef.current = initialIdx;
             setActiveIdx(initialIdx);
